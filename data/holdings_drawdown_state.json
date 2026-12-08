@@ -64,14 +64,14 @@
     "017091": {
       "ytd_high": 3.019,
       "ytd_high_date": "2026-09-22",
-      "level": 2
+      "level": 3
     },
     "080006": {
       "ytd_high": 1.4376,
       "ytd_high_date": "2026-10-09",
-      "level": 1
+      "level": 2
     }
   },
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-08",
   "anchor_ver": 2
 }
