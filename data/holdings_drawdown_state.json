@@ -57,8 +57,8 @@
       "level": 3
     },
     "003376": {
-      "ytd_high": 1.4033,
-      "ytd_high_date": "2026-11-09",
+      "ytd_high": 1.4046,
+      "ytd_high_date": "2026-12-11",
       "level": 0
     },
     "017091": {
@@ -72,6 +72,6 @@
       "level": 2
     }
   },
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "anchor_ver": 2
 }
