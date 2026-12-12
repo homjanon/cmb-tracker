@@ -1,679 +1,592 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>招招五维 · 五大行追踪</title>
-<script src="vendor/chart.umd.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>招招五维 · 五大行值班台</title>
+<script>
+(function(){
+  var m=(location.search.match(/[?&]theme=(light|dark)/)||[])[1];
+  if(!m){try{var v=localStorage.getItem('cmb-theme');if(v==='light'||v==='dark')m=v;}catch(e){}}
+  window.__cmbTheme=m||'auto';
+  if(m==='light'||m==='dark')document.documentElement.setAttribute('data-theme',m);
+})();
+</script>
 <style>
- *{box-sizing:border-box} body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-   margin:0;background:#f5f6f8;color:#222}
- .wrap{max-width:1080px;margin:0 auto;padding:24px}
- header{background:linear-gradient(135deg,#1f2d3d,#3a4a5e);color:#fff;padding:22px 28px;border-radius:12px}
- header h1{margin:0 0 4px;font-size:22px} header .meta{opacity:.85;font-size:13px}
- .cards{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}
- .card{flex:1;min-width:150px;background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
- .card .t{font-size:12px;color:#888} .card .v{font-size:22px;font-weight:700;margin-top:4px}
- table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;
-   box-shadow:0 1px 4px rgba(0,0,0,.06);margin:16px 0}
- th,td{padding:10px 12px;text-align:left;font-size:13px;border-bottom:1px solid #f0f0f0}
- th{background:#fafafa;color:#666;font-weight:600}
- td.num{text-align:right;font-variant-numeric:tabular-nums}
- .code{color:#aaa;font-size:11px} .sub{color:#aaa;font-size:11px}
- .dims{text-align:center} .dim{display:inline-block;width:26px;height:26px;line-height:26px;
-   border-radius:6px;background:#eef2f7;margin:1px;font-size:12px;font-weight:600;color:#3a4a5e}
- .badge{display:inline-block;color:#fff;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
- .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
- .panel{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
- .panel h3{margin:0 0 10px;font-size:15px;color:#333}
- .note{font-size:12px;color:#999;line-height:1.7;margin-top:18px;
-   background:#fff;padding:14px 16px;border-radius:10px}
- .xq-summary{white-space:pre-wrap;line-height:1.75;font-size:13px;color:#333}
-@media(max-width:720px){.grid{grid-template-columns:1fr}}
- /* ===== 移动端（2026-09-27 v3）：静态表格转紧凑卡片 =====
-    卡片内 2 列网格：标签左、数值右（两条值列竖线对齐，铺满宽度不留白）；
-    成对字段同行（现价|PE、PB|股息率、总分|信号），长内容整宽。桌面端不受影响。 */
- @media(max-width:740px){
-  .wrap{padding:12px}
-  header{padding:16px 18px;border-radius:12px} header h1{font-size:19px}
-  header .meta{font-size:12px;line-height:1.6}
-  .cards{gap:10px;margin:14px 0} .card{min-width:calc(50% - 5px);padding:12px 14px}
-  .card .v{font-size:20px}
-  .s-table{display:block;background:none;border:none;border-radius:0;overflow:visible;
-    margin-bottom:8px}
-  .panel{margin-top:22px}
-  .s-table tr.hdr{display:none}
-  .s-table tbody{display:block}
-  .s-table tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:2px;
-    background:#fff;border:1px solid #eef0f3;border-radius:12px;padding:11px 14px;
-    margin-bottom:10px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
-  .s-table td{display:flex;justify-content:space-between;gap:8px;align-items:baseline;
-    border:none;padding:0;min-width:0;text-align:left !important;font-size:13px;
-    line-height:1.55;color:#222;font-variant-numeric:tabular-nums}
-  .s-table td::before{content:attr(data-label);flex:0 0 auto;color:#8a94a6;font-weight:600;
-    font-size:11.5px;letter-spacing:.2px}
-  .s-table td > .v{margin-left:auto;text-align:right}
-  .s-table td.cell-main{grid-column:1/-1;display:flex;justify-content:space-between;
-    align-items:baseline;gap:8px;font-size:15px;font-weight:600;padding:0 0 6px;
-    margin-bottom:3px;border-bottom:1px solid #f2f4f7}
-  .s-table td.cell-main::before{content:none}
-  .s-table td.cell-main br{display:none}
-  .s-table td.cell-main .code{font-size:11.5px;color:#9aa4b2;font-weight:400;margin:0}
-  .s-table td[data-label="现价"]{order:1} .s-table td[data-label="PE"]{order:2}
-  .s-table td[data-label="PB"]{order:3} .s-table td[data-label="股息率"]{order:4}
-  .s-table td[data-label="买入区间"]{order:5;grid-column:1/-1}
-  .s-table td[data-label="买入区间"] .v br{display:none}
-  .s-table td[data-label="买入区间"] .v span{margin-left:6px}
-  .s-table td.dims{order:6;grid-column:1/-1}
-  .s-table td.dims .v{display:flex;gap:4px;margin-left:auto}
-  .s-table td[data-label="总分"]{order:7}
-  .s-table td[data-label="信号"]{order:8}
-  /* 研报表（同用 .s-table）：评级|研报数 同行，机构/日期 整宽 */
-  .s-table td[data-label="东财评级"]{order:1}
-  .s-table td[data-label="近一月研报"]{order:2}
-  .s-table td[data-label="最新机构"]{order:3;grid-column:1/-1}
-  .s-table td[data-label="数据日期"]{order:4;grid-column:1/-1;color:#6b7688}
-  .s-table .dim{width:20px;height:20px;line-height:20px;font-size:11px;margin:0}
-  /* 超窄屏（≤350px）：字号收敛，防标签+数值挤压 */
-  @media(max-width:350px){
-   .s-table td{gap:6px;font-size:12.5px}
-   .s-table td::before{font-size:11px}
+
+:root{
+  --bg:#0C0D0F;--panel:#141619;--line:#24272B;--line2:#1C1F23;
+  --t1:#E8E6E3;--t2:#9AA0A6;--t3:#7F868E;
+  --acc:#D23B2E;--green:#4A8A6B;--amber:#D79A45;--bar:#9AA0A6;--hover:#1A1D21;
+  --panel2:rgba(255,255,255,.03);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#F7F8FA;--panel:#FFFFFF;--line:#DCE0E4;--line2:#E9ECEF;
+    --t1:#15181C;--t2:#4B5158;--t3:#6C737A;
+    --acc:#B3271E;--green:#3F6B54;--amber:#B57324;--bar:#B7BCC1;--hover:#EDEFF2;
+    --panel2:rgba(0,0,0,.025);
+    color-scheme:light;
   }
- }
+}
+:root[data-theme="light"]{
+  --bg:#F7F8FA;--panel:#FFFFFF;--line:#DCE0E4;--line2:#E9ECEF;
+  --t1:#15181C;--t2:#4B5158;--t3:#6C737A;
+  --acc:#B3271E;--green:#3F6B54;--amber:#B57324;--bar:#B7BCC1;--hover:#EDEFF2;
+  --panel2:rgba(0,0,0,.025);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0C0D0F;--panel:#141619;--line:#24272B;--line2:#1C1F23;
+  --t1:#E8E6E3;--t2:#9AA0A6;--t3:#7F868E;
+  --acc:#D23B2E;--green:#4A8A6B;--amber:#D79A45;--bar:#9AA0A6;--hover:#1A1D21;
+  --panel2:rgba(255,255,255,.03);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t1)}
+body{font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:26px 24px 72px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
- .myh{margin-top:6px;margin-bottom:18px}
- .myh-hd{font-size:14px;font-weight:600;color:#333;margin-bottom:8px;
-   display:flex;align-items:baseline;gap:8px}
- .myh-hd .sub{font-size:11px;font-weight:400;color:#aaa}
- .myh table{margin:0;box-shadow:none;border:1px solid #f0f0f0}
- .myh th{background:#fafafa;font-size:12px;padding:8px 10px}
- .myh td{padding:8px 10px;font-size:13px;vertical-align:middle}
- .myh-sym{font-weight:600;color:#333;white-space:nowrap}
- .myh-code{color:#888;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
- .myh-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
- .myh-pos{color:#c23531;font-weight:600}   /* 盈利为正：红 */
- .myh-neg{color:#1a9e57;font-weight:600}   /* 盈利为负：绿 */
- .myh-dd0{color:#bbb}                       /* 回落<10：灰 */
- .myh-dd1{color:#e08e0b;font-weight:600}    /* 回落≥10：橙 */
- .myh-dd2{color:#c23531;font-weight:700}    /* 回落≥20：红 */
- .myh-alert{color:#fff;background:#c23531;font-weight:700;font-size:12.5px;
-   padding:3px 8px;border-radius:4px;white-space:nowrap}  /* 减仓：红底 */
- .myh-buy{color:#fff;background:#1a9e57;font-weight:700;font-size:12.5px;
-   padding:3px 8px;border-radius:4px;white-space:nowrap}  /* 买入类：绿底 */
- .myh-empty{color:#aaa;font-size:12px;padding:10px 0}
- .myh-foot{font-size:11px;color:#aaa;margin-top:8px;line-height:1.7}
- .myh tr.alert td{background:#fdeaea}
- .myh tr.buy td{background:#e8f7ee}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-bottom:16px;
+  border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.01em}
+.top h1 span{color:var(--t3);font-weight:400;margin-left:8px;font-size:15px}
+.top .r{display:flex;gap:22px;align-items:baseline;font-size:12px;color:var(--t3)}
+.top .r b{font-family:var(--mono);color:var(--t2);font-weight:500;font-size:14px}
+.top .r a{color:var(--t2);text-decoration:none;border-bottom:1px solid var(--line)}
+.top .r a:hover{color:var(--t1)}
 
-@media(max-width:740px){
- /* 持仓回撤表 → 紧凑卡片：标的|代码 同行，最高|当前 同行，回落整宽，
-    提醒整宽（无提醒则整行隐藏）；数值列右对齐。 */
- .myh{margin-top:16px;padding-top:14px;border-top:1px solid #eef0f3}
- .myh table{display:block;background:none;border:none;box-shadow:none}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line2);padding:16px 18px;min-width:0;
+  position:relative;overflow:hidden}
+.card .hd{display:flex;align-items:baseline;gap:8px}
+.card .hd b{font-size:15px;font-weight:600}
+.card .hd i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--t3)}
+.card .tot{font-family:var(--mono);font-size:30px;font-weight:600;line-height:1;letter-spacing:-.02em;margin-top:10px}
+.card .tot small{font-size:12px;color:var(--t3);font-weight:400;margin-left:6px;letter-spacing:0}
+.card svg{max-width:100%;height:auto;display:block}
+.card .row2{display:flex;justify-content:space-between;align-items:center;font-size:12px;
+  color:var(--t2);margin-top:8px;gap:10px}
+
+.focus{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column;padding:20px 22px}
+.focus .big{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:6px}
+.focus .big .s{font-family:var(--mono);font-size:72px;font-weight:600;line-height:.92;letter-spacing:-.04em}
+.focus .big .s small{font-size:12px;color:var(--t3);font-weight:400;letter-spacing:0;margin-left:8px}
+.focus .big .meta{text-align:right;font-size:12px;color:var(--t2);line-height:1.9;padding-top:8px}
+.focus .big .meta b{font-family:var(--mono);color:var(--t1);font-weight:600;font-size:14px}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:18px}
+.bars .b{display:flex;flex-direction:column;gap:6px}
+.bars .b .n{font-size:12px;color:var(--t3);white-space:nowrap}
+.bars .b .v{font-family:var(--mono);font-size:12px;color:var(--t2)}
+.bars .b .t{height:52px;background:var(--line2);position:relative}
+.bars .b .t i{position:absolute;left:0;right:0;bottom:0;background:var(--bar)}
+
+.hcard{grid-column:span 4;display:grid;grid-template-columns:1fr 1.5fr .85fr;gap:20px;align-items:center}
+.hcard .wdl{display:grid;gap:6px}
+.hcard .wdl .r{display:grid;grid-template-columns:54px 1fr 24px;align-items:center;gap:8px}
+.hcard .wdl .n{font-size:12px;color:var(--t3);white-space:nowrap}
+.hcard .wdl .t{height:3px;background:var(--line2);position:relative}
+.hcard .wdl .t i{position:absolute;left:0;top:0;bottom:0;background:var(--bar)}
+.hcard .wdl .v{font-family:var(--mono);font-size:12px;color:var(--t3);text-align:right}
+.s3{grid-column:span 2}
+
+.chip{font-size:12px;padding:1px 7px;border:1px solid var(--line);color:var(--t2);white-space:nowrap}
+.chip.buy{border-color:var(--acc);color:var(--acc)}
+.chip.cut{border-color:var(--green);color:var(--green)}
+
+.panel{background:var(--panel);border:1px solid var(--line2);margin-top:12px}
+.panel .ph{display:flex;align-items:baseline;justify-content:space-between;
+  padding:14px 18px 12px;border-bottom:1px solid var(--line2)}
+.panel .ph h2{margin:0;font-size:14px;font-weight:600;letter-spacing:.01em}
+.panel .ph span{font-size:12px;color:var(--t3)}
+.panel .pb{padding:0 18px 14px}
+
+.zone{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--t3)}
+.track{position:relative;height:6px;background:var(--line2);margin-top:3px}
+.track .seg{position:absolute;top:0;bottom:0;background:var(--bar);opacity:.5}
+.track .dot{position:absolute;top:-5px;width:3px;height:16px;background:var(--t1)}
+.track .dot.out{background:var(--amber)}
+.track .dot.cheap{background:var(--acc)}
+
+.rr{display:grid;grid-template-columns:1.4fr 1fr .9fr;padding:9px 0;
+  border-bottom:1px solid var(--line2);font-size:14px;align-items:baseline}
+.rr:last-child{border-bottom:0}
+.rr .o{color:var(--t3);font-size:13px}
+.rr .r{text-align:right;font-family:var(--mono);font-size:12px;color:var(--t3)}
+
+details.cal{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+details.cal summary{cursor:pointer;font-size:13px;color:var(--t2);list-style:none}
+details.cal summary::-webkit-details-marker{display:none}
+details.cal summary::before{content:"＋ ";color:var(--t3)}
+details.cal[open] summary::before{content:"－ "}
+details.cal .c{max-width:84ch;font-size:14px;color:var(--t2);line-height:1.85;margin-top:10px}
+details.cal .c b{color:var(--t1)}
+details.cal .c p{margin:0 0 10px}
+
+.themeSw{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:2px;
+  background:var(--panel);border:1px solid var(--line);padding:4px 6px;box-shadow:0 2px 12px rgba(0,0,0,.16)}
+.themeSw .lab{font-size:12px;color:var(--t3);margin-right:6px}
+.themeSw button{font:inherit;font-size:12px;color:var(--t3);background:none;border:0;cursor:pointer;
+  padding:3px 8px;transition:background .12s,color .12s}
+.themeSw button:hover{color:var(--t1);background:var(--hover)}
+.themeSw button.on{color:var(--t1);font-weight:600;background:var(--hover)}
+
+@media (max-width:980px){
+  .wrap{padding:18px 14px 56px}
+  .bento{grid-template-columns:repeat(2,1fr);gap:10px}
+  .focus{grid-column:span 2;grid-row:auto}
+  .focus .big .s{font-size:56px}
+  .hcard{grid-column:span 2;grid-template-columns:1fr;gap:12px}
+  .s3{grid-column:span 1}
+  .top{flex-direction:column;align-items:flex-start;gap:8px}
+  .panel .pb{padding:0 14px 12px}
+}
+@media (max-width:600px){
+  .themeSw{right:10px;bottom:10px;padding:3px 4px}
+  .themeSw .lab{display:none}
+  .themeSw button{padding:3px 7px}
+}
+
+ .myh{margin:0}
+ .myh-hd{display:none}
+ .myh table{width:100%;border-collapse:collapse;margin:0}
+ .myh thead th{font-size:12px;font-weight:400;color:var(--t3,#8a94a6);text-align:left;
+   letter-spacing:.03em;padding:10px 20px 8px 0;border-bottom:1px solid var(--line,#e1ded6)}
+ .myh thead th.n{text-align:right}
+ .myh td{padding:11px 20px 11px 0;font-size:14px;vertical-align:middle;
+   border-bottom:1px solid var(--line2,#eef0f3);color:var(--t1,#333)}
+ .myh thead th:last-child,.myh td:last-child{padding-right:0}
+ .myh tr:last-child td{border-bottom:0}
+ .myh-sym{font-weight:400;color:var(--t1,#333)}
+ .myh-code{font-style:normal;font-family:var(--mono,monospace);font-size:12px;
+   color:var(--t3,#8a94a6);margin-left:6px}
+ .myh-num{text-align:right;white-space:nowrap;font-family:var(--mono,monospace);
+   font-size:14px;font-variant-numeric:tabular-nums}
+ .myh-pos{color:var(--t1,#c23531)}          /* 盈利为正：主文字（红只留给信号与超标） */
+ .myh-neg{color:var(--t3,#1a9e57)}          /* 盈利为负：弱化 */
+ .myh-dd0{color:var(--t3,#bbb)}
+ .myh-dd1{color:var(--amber,#e08e0b);font-weight:600}
+ .myh-dd2{color:var(--acc,#c23531);font-weight:700}
+ .myh-cell-rem{font-size:13px;line-height:1.5;color:var(--t2,#444)}
+ .myh-cell-rem.on{color:var(--acc,#c23531)}
+ .myh-empty{color:var(--t3,#aaa);font-size:13px;padding:10px 0}
+ .myh-foot{display:none}
+
+@media(max-width:980px){
  .myh thead{display:none}
- .myh tbody{display:block}
- .myh tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:2px;background:#fff;
-   border:1px solid #eef0f3;border-radius:12px;padding:11px 14px;margin-bottom:10px;
-   box-shadow:0 1px 3px rgba(16,24,40,.05)}
- .myh tr.alert{background:#fdeaea;border-color:#f5c2c7}
- .myh tr.buy{background:#e8f7ee;border-color:#b7e4c7}
- .myh td{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border:none;
-   padding:0;min-width:0;font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
- .myh td::before{content:attr(data-label);flex:0 0 auto;color:#8a94a6;font-weight:600;
-   font-size:11.5px;letter-spacing:.2px}
- .myh td.cell-main{grid-column:1/2;font-size:15px;font-weight:600;padding:0 14px 6px 0;
-   margin:0 -14px 3px 0;border-bottom:1px solid rgba(0,0,0,.07)}
- .myh td.cell-main::before{content:none}
- .myh td.myh-code{grid-column:2/3;justify-content:flex-end;align-self:start;font-size:11.5px;
-   color:#9aa4b2;padding:0 0 6px;margin-bottom:3px;border-bottom:1px solid rgba(0,0,0,.07)}
- .myh td.myh-code::before{content:none}
- .myh td[data-label="盈利回落"]{grid-column:1/-1}
- .myh td.cell-rem{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap;gap:6px;
-   padding-top:1px}
- .myh td.cell-rem::before{flex:0 0 auto}
- .myh td.rem-empty{display:none}
- /* 超窄屏（≤350px）：字号收敛 + 提醒可折行 */
- @media(max-width:350px){
-  .myh td{gap:6px;font-size:12.5px}
-  .myh td::before{font-size:11px}
-  .myh td.cell-rem > span{min-width:0;overflow-wrap:anywhere;white-space:normal}
- }
+ .myh tbody,.myh tr{display:block}
+ .myh tr{display:grid;grid-template-columns:1.3fr .8fr .8fr;column-gap:10px;row-gap:6px;padding:12px 0}
+ .myh td{border:none;padding:0}
+ .myh td.cell-main{grid-column:1/2}
+ .myh td[data-label="最高盈利"]{grid-column:2/3}
+ .myh td[data-label="当前盈利"]{grid-column:3/4}
+ .myh td.myh-cell-dd{grid-column:1/-1}
+ .myh td.myh-cell-rem{grid-column:1/-1}
+ .myh td.myh-cell-rem:empty{display:none}
+ .myh td::before{content:attr(data-label);display:block;color:var(--t3,#8a94a6);
+   font-size:12px;margin-bottom:2px}
+ .myh td.cell-main::before,.myh td.myh-cell-rem::before{content:none}
 }
 
- .xqm{margin-top:14px;border-top:1px solid #f0f0f0;padding-top:14px}
- .xqm-user{margin-bottom:18px}
- .xqm-user:last-child{margin-bottom:0}
- .xqm-hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:4px}
- .xqm-name{font-size:14px;font-weight:600;color:#333}
- .xqm-acc{margin:1px 0 9px;font-size:12.5px;line-height:1.95}
- .xqm-acc-row{display:flex;align-items:baseline;gap:8px}
- .xqm-acc-k{flex:0 0 32px;color:#8a94a6;font-weight:600}
- .xqm-acc-v{color:#3a4a5e;font-weight:600}
- .xqm-acc-d{color:#b0b8c4;font-size:11px;font-variant-numeric:tabular-nums}
- .xqm-acc-q{color:#e6a23c;font-size:11px;margin-left:2px}
- .xqm table{margin:0;box-shadow:none;border:1px solid #f0f0f0}
- .xqm th{background:#fafafa;font-size:12px;padding:8px 10px}
- .xqm td{padding:8px 10px;font-size:13px;vertical-align:top}
- .xqm tr.stale td{color:#b0b0b0}
- .xqm tr.stale .xqm-sym{color:#999}
- .xqm-sym{font-weight:600;color:#333;white-space:nowrap}
- .xqm-unk{color:#e6a23c;font-size:11px;margin-left:2px;cursor:help}
- .xqm-t{color:#888;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
- .xqm-age{color:#aaa;font-size:12px;white-space:nowrap}
- .xqm-q{color:#444;line-height:1.6}
- .xqm-qty{white-space:nowrap;font-variant-numeric:tabular-nums;color:#c23531;font-weight:600}
- .xqm-lock{margin-left:5px;padding:1px 6px;border-radius:8px;background:#f2f4f7;
-   color:#8a94a6;font-size:10.5px;font-weight:600;white-space:nowrap}
- .xqm-n{text-align:center;white-space:nowrap}
- .xqm-n button{border:none;background:#eef2f7;color:#3a4a5e;font-size:12px;font-weight:600;
-   padding:2px 8px;border-radius:10px;cursor:pointer;font-family:inherit}
- .xqm-n button:hover{background:#dde5ee}
- .xqm-n button.flat{background:none;cursor:default;color:#bbb;font-weight:400}
- .xqm-n button.flat:hover{background:none}
- .xqm-his td{background:#fbfcfd;font-size:12px;color:#777;padding:6px 10px 6px 22px}
- .xqm-his .h{display:flex;gap:8px;padding:2px 0}
- .xqm-his .h span{color:#999;white-space:nowrap;font-variant-numeric:tabular-nums}
- .xqm-empty{color:#aaa;font-size:12px;padding:10px 0}
- .xqm-foot{font-size:11px;color:#aaa;margin-top:10px;line-height:1.7}
-@media(max-width:720px){
- .xqm-age,.xqm thead th.c-age{display:none}
- .xqm td,.xqm th{padding:7px 6px;font-size:12px}
+ .xqc{display:grid;grid-template-columns:1fr 1fr;gap:0}
+ .xqc>div{padding:0 18px;border-right:1px solid var(--line2,#eef0f3);min-width:0}
+ .xqc>div:last-child{border-right:0}
+ .xqc-user{margin-bottom:6px}
+ .xqc-user:last-child{margin-bottom:0}
+ .xqc-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 0 5px}
+ .xqc-name{font-size:14px;font-weight:600;color:var(--t1,#333)}
+ .xqc-date{font-size:12px;color:var(--t3,#aaa);font-variant-numeric:tabular-nums}
+ .xqc-sum{font-size:13px;line-height:1.7;color:var(--t2,#3a4a5e);margin:0 0 9px}
+ .xqc-acc{font-size:12px;line-height:1.9;color:var(--t2,#3a4a5e);margin-bottom:9px}
+ .xqc-acc-row{display:flex;align-items:baseline;gap:8px}
+ .xqc-acc-k{flex:0 0 32px;color:var(--t3,#8a94a6)}
+ .xqc-acc-v{color:var(--t2,#3a4a5e)}
+ .xqc-acc-d{color:var(--t3,#b0b8c4);font-size:11px;font-variant-numeric:tabular-nums}
+ .xqc-acc-q{color:var(--amber,#e6a23c);font-size:11px;margin-left:2px}
+ .xqc table{width:100%;border-collapse:collapse;margin:0;table-layout:fixed}
+ .xqc th:nth-child(1),.xqc td:nth-child(1){width:23%}
+ .xqc th:nth-child(2),.xqc td:nth-child(2){width:20%}
+ .xqc th:nth-child(3),.xqc td:nth-child(3){width:11%}
+ .xqc th:nth-child(5),.xqc td:nth-child(5){width:18%}
+ .xqc th:nth-child(6),.xqc td:nth-child(6){width:9%}
+ .xqc th{font-size:12px;font-weight:400;color:var(--t3,#8a94a6);text-align:left;
+   padding:0 8px 6px 0;border-bottom:1px solid var(--line,#e1ded6)}
+ .xqc td{font-size:14px;padding:7px 8px 7px 0;border-bottom:1px solid var(--line2,#eef0f3);
+   vertical-align:top;color:var(--t1,#333)}
+ .xqc td.n{font-family:var(--mono,monospace);font-size:12px;color:var(--t3,#8a94a6);white-space:nowrap}
+ .xqc td.q{color:var(--t2,#444);line-height:1.6;overflow-wrap:anywhere}
+ .xqc .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .xqc tr.stale td{opacity:.6}
+ .xqc-sym{font-weight:600;white-space:nowrap}
+ .xqc-unk{color:var(--amber,#e6a23c);font-size:11px;margin-left:2px;cursor:help}
+ .xqc-qty{color:var(--acc,#c23531);font-weight:600}
+ .xqc-lock{margin-left:4px;padding:0 4px;border:1px solid var(--line,#e1ded6);color:var(--t3,#8a94a6);
+   font-size:11px;white-space:nowrap;font-weight:400}
+ .xqc-n button{border:none;background:none;color:var(--t2,#3a4a5e);font:inherit;font-size:12px;
+   cursor:pointer;padding:0 2px;text-decoration:underline dotted;text-underline-offset:3px}
+ .xqc-n button.flat{text-decoration:none;color:var(--t3,#bbb);cursor:default}
+ .xqc-his td{background:var(--panel2,rgba(0,0,0,.02));font-size:12px;color:var(--t3,#777);
+   padding:6px 8px 6px 18px}
+ .xqc-his .h{display:flex;gap:8px;padding:2px 0}
+ .xqc-his .h span{white-space:nowrap;font-variant-numeric:tabular-nums}
+ .xqc-more{margin:10px 0 14px}
+ .xqc-more summary{cursor:pointer;font-size:13px;color:var(--t2,#3a4a5e);list-style:none}
+ .xqc-more summary::-webkit-details-marker{display:none}
+ .xqc-more summary::before{content:"＋ ";color:var(--t3,#aaa)}
+ .xqc-more[open] summary::before{content:"－ "}
+ .xqc-det{margin-top:8px;padding-left:12px;border-left:1px solid var(--line,#e1ded6)}
+ .xqc-row{display:flex;gap:10px;padding:5px 0}
+ .xqc-k{flex:0 0 118px;color:var(--t3,#8a94a6);font-size:12px;font-weight:600}
+ .xqc-v{flex:1;color:var(--t2,#3a4a5e);font-size:13px;line-height:1.75}
+ .xqc-evo{margin-top:8px;font-size:12px;color:var(--t3,#999);line-height:1.8}
+ .xqc-evo .t{font-weight:600;margin-right:6px}
+ .xqc-empty{color:var(--t3,#aaa);font-size:13px;padding:10px 0}
+@media(max-width:980px){
+ .xqc{grid-template-columns:1fr}
+ .xqc>div{border-right:0;border-bottom:1px solid var(--line2,#eef0f3);padding:0}
+ .xqc>div:last-child{border-bottom:0}
+ .xqc td.q{max-width:none}
+ .xqc th.c-age,.xqc td.c-age{display:none}
 }
+</style>
+</head>
+<body>
+<div class="wrap">
 
-@media(max-width:740px){
- /* 标的提及表 → 紧凑卡片：标的|次数 同行，最近提及|距今 同行，数量/摘录整宽；
-    数值列右对齐。 */
- .xqm{margin-top:18px;padding-top:14px;border-top:1px solid #eef0f3}
- .xqm table{display:block;background:none;border:none;box-shadow:none}
- .xqm thead{display:none}
- .xqm tbody{display:block}
- .xqm tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:2px;background:#fff;
-   border:1px solid #eef0f3;border-radius:12px;padding:11px 14px;margin-bottom:10px;
-   box-shadow:0 1px 3px rgba(16,24,40,.05)}
- .xqm tr.stale{background:#fafafa}
- .xqm td{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border:none;
-   padding:0;min-width:0;font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
- .xqm td::before{content:attr(data-label);flex:0 0 auto;color:#8a94a6;font-weight:600;
-   font-size:11.5px;letter-spacing:.2px}
- .xqm td.cell-main{grid-column:1/2;font-size:14px;font-weight:600;padding:0 14px 6px 0;
-   margin:0 -14px 3px 0;border-bottom:1px solid #f2f4f7}
- .xqm td.cell-main::before{content:none}
- .xqm td.xqm-n{grid-column:2/3;justify-content:flex-end;align-self:start;padding:0 0 6px;
-   margin-bottom:3px;border-bottom:1px solid #f2f4f7}
- .xqm td.xqm-n::before{content:none}
- .xqm td.xqm-t{order:1;grid-column:1/2} .xqm td.xqm-age{order:2;grid-column:2/3}
- .xqm td.xqm-qty{order:3;grid-column:1/-1}
- .xqm td.xqm-q{order:4;grid-column:1/-1;display:block;line-height:1.7;color:#444;padding-top:3px}
- .xqm td.xqm-q::before{display:block;margin-bottom:3px}
- .xqm tr.xqm-his{display:block;background:#fbfcfd;padding:10px 14px}
- .xqm tr.xqm-his td{display:block;padding:0}
- .xqm tr.xqm-his td::before{content:none}
- /* 超窄屏（≤350px）：字号收敛 */
- @media(max-width:350px){
-  .xqm td{gap:6px;font-size:12.5px}
-  .xqm td::before{font-size:11px}
-  .xqm td.xqm-t,.xqm td.xqm-age{grid-column:1/-1}
- }
-}
-
- .xqp{margin-top:14px;border-top:1px solid #f0f0f0;padding-top:14px}
- .xqp-hd{font-size:13px;font-weight:700;color:#333;margin-bottom:8px}
- .xqp-hd .xqp-sub{font-weight:400;font-size:11px;color:#aaa;margin-left:6px}
- .xqp-user{margin-bottom:14px}
- .xqp-user:last-child{margin-bottom:0}
- .xqp-u-hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:3px}
- .xqp-name{font-size:14px;font-weight:600;color:#333}
- .xqp-date{color:#b0b8c4;font-size:11px;font-variant-numeric:tabular-nums}
- .xqp-u-hd button{margin-left:auto;border:none;background:#eef2f7;color:#3a4a5e;
-   font-size:12px;font-weight:600;padding:2px 10px;border-radius:10px;cursor:pointer;
-   font-family:inherit}
- .xqp-u-hd button:hover{background:#dde5ee}
- .xqp-sum{font-size:13px;line-height:1.7;color:#3a4a5e;font-weight:600;margin:2px 0 4px}
- .xqp-det{font-size:13px;line-height:1.8;color:#444}
- .xqp-row{display:flex;gap:10px;padding:5px 0;border-top:1px dashed #f0f0f0}
- .xqp-k{flex:0 0 128px;color:#8a94a6;font-weight:600}
- .xqp-v{flex:1;color:#3a4a5e}
- .xqp-evo{margin-top:8px;padding:6px 10px;background:#fbfcfd;border-radius:6px;
-   font-size:11.5px;color:#999;line-height:1.8}
- .xqp-evo .t{font-weight:600;color:#8a94a6}
- .xqp-empty{color:#aaa;font-size:12px;padding:8px 0}
- .xqp-foot{font-size:11px;color:#aaa;margin-top:10px;line-height:1.7}
-</style></head>
-<body><div class="wrap">
-<header><h1>招招五维模型 · 五大行每日追踪</h1>
-<div class="meta">更新时间：2026-12-11 16:30 ｜ 标的：招商/工商/建设/农业/中国/宁波（交行已排除）｜ 数据源：腾讯/新浪/akshare/baostock</div></header>
-
-<div class="cards">
-  <div class="card"><div class="t">追踪标的数</div><div class="v">6</div></div>
-  <div class="card"><div class="t">强烈买入</div><div class="v" style="color:#c23531">0</div></div>
-  <div class="card"><div class="t">买入</div><div class="v" style="color:#d48265">1</div></div>
-  <div class="card"><div class="t">持有/减配</div><div class="v" style="color:#e6a23c">5</div></div>
+<div class="top">
+  <h1>招招五维<span>五大行值班台</span></h1>
+  <div class="r">
+    <span>2026-12-12 13:57</span>
+    <span>标的 <b>6</b></span>
+    <span>买入 <b>1</b></span>
+    <span>最高 <b>78.1</b></span>
+    <a href="history.html">历史趋势 →</a>
+  </div>
 </div>
 
-<table class="s-table">
-<tr class="hdr"><th>银行</th><th class="num">现价</th><th class="num">买入区间(元)</th><th class="num">PE</th><th class="num">PB</th><th class="num">股息率%</th><th>五维(质量/负债/中间/资本/管理)</th><th class="num">总分</th><th>信号</th></tr>
+<div class="bento">
+<div class="card focus">
+  <div class="hd"><b>招商银行</b><i>600036</i><span class="chip " style="margin-left:auto">持有</span></div>
+  <div class="big">
+    <div class="s">78.1<small>/100</small></div>
+    <div class="meta">现价 <b>42.51</b> 元<br><span class="zone"><span>区间 32.70 – 42.04</span></span><div class="track"><div class="seg" style="left:14%;width:68%"></div><div class="dot out" style="left:calc(85% - 1px)"></div></div></div>
+  </div>
+  <div class="bars"><div class="b"><span class="n">资产质量</span><span class="v">18</span><span class="t"><i style="height:89%"></i></span></div><div class="b"><span class="n">负债结构</span><span class="v">12</span><span class="t"><i style="height:60%"></i></span></div><div class="b"><span class="n">中间业务</span><span class="v">13</span><span class="t"><i style="height:66%"></i></span></div><div class="b"><span class="n">资本实力</span><span class="v">19</span><span class="t"><i style="height:94%"></i></span></div><div class="b"><span class="n">管理层</span><span class="v">16</span><span class="t"><i style="height:82%"></i></span></div></div>
+  <div style="margin-top:auto;padding-top:14px"><svg width="420" height="48" viewBox="0 0 420 48" aria-hidden="true"><path d="M1.0 25.2 L15.4 11.9 L29.8 20.0 L44.2 30.7 L58.7 34.0 L73.1 34.0 L87.5 26.5 L101.9 23.7 L116.3 23.7 L130.7 33.5 L145.1 32.0 L159.6 25.4 L174.0 21.3 L188.4 16.9 L202.8 2.0 L217.2 18.2 L231.6 12.5 L246.0 19.5 L260.4 15.6 L274.9 33.1 L289.3 46.0 L303.7 38.3 L318.1 46.0 L332.5 44.7 L346.9 41.8 L361.3 36.1 L375.8 39.9 L390.2 33.5 L404.6 35.5 L419.0 34.6" fill="none" stroke="var(--green)" stroke-width="1.3"/><circle cx="419.0" cy="34.6" r="2" fill="var(--green)"/></svg>
+    <div class="row2"><span style="color:var(--t3)">近 30 个交易日股价</span>
+      <span>PE <span class="num">7.01</span> · PB <span class="num">0.91</span> · 股息 <span class="num">4.742%</span></span></div>
+  </div>
+</div>
+<div class="card hcard">
+  <div>
+    <div class="hd"><b>农业银行</b><i>601288</i></div>
+    <div class="tot">55.2<small>/100</small></div>
+    <div class="row2"><span class="num">7.47 元</span><span class="chip ">持有</span></div>
+  </div>
+  <div class="wdl"><div class="r"><span class="n">资产质量</span><span class="t"><i style="width:68%"></i></span><span class="v">14</span></div><div class="r"><span class="n">负债结构</span><span class="t"><i style="width:47%"></i></span><span class="v">9</span></div><div class="r"><span class="n">中间业务</span><span class="t"><i style="width:58%"></i></span><span class="v">12</span></div><div class="r"><span class="n">资本实力</span><span class="t"><i style="width:48%"></i></span><span class="v">10</span></div><div class="r"><span class="n">管理层</span><span class="t"><i style="width:55%"></i></span><span class="v">11</span></div></div>
+  <div style="text-align:right"><svg width="180" height="38" viewBox="0 0 180 38" aria-hidden="true"><path d="M1.0 22.3 L7.1 25.8 L13.3 26.3 L19.4 25.0 L25.6 33.4 L31.7 36.0 L37.8 34.7 L44.0 29.8 L50.1 31.6 L56.2 35.6 L62.4 35.6 L68.5 30.7 L74.7 18.3 L80.8 18.3 L86.9 13.0 L93.1 10.4 L99.2 6.0 L105.3 4.6 L111.5 2.0 L117.6 9.1 L123.8 16.6 L129.9 16.6 L136.0 17.5 L142.2 19.2 L148.3 13.5 L154.4 18.3 L160.6 26.3 L166.7 29.8 L172.9 26.7 L179.0 26.3" fill="none" stroke="var(--green)" stroke-width="1.3"/><circle cx="179.0" cy="26.3" r="2" fill="var(--green)"/></svg>
+    <div class="row2" style="justify-content:flex-end;gap:14px"><span style="color:var(--t3)">30 日股价</span></div>
+    <div class="row2" style="justify-content:flex-end;gap:14px"><span>PE <span class="num">8.52</span></span><span>PB <span class="num">0.90</span></span></div>
+  </div>
+</div>
+<div class="card hcard">
+  <div>
+    <div class="hd"><b>建设银行</b><i>601939</i></div>
+    <div class="tot">53.4<small>/100</small></div>
+    <div class="row2"><span class="num">12.04 元</span><span class="chip ">持有</span></div>
+  </div>
+  <div class="wdl"><div class="r"><span class="n">资产质量</span><span class="t"><i style="width:57%"></i></span><span class="v">11</span></div><div class="r"><span class="n">负债结构</span><span class="t"><i style="width:50%"></i></span><span class="v">10</span></div><div class="r"><span class="n">中间业务</span><span class="t"><i style="width:44%"></i></span><span class="v">9</span></div><div class="r"><span class="n">资本实力</span><span class="t"><i style="width:72%"></i></span><span class="v">14</span></div><div class="r"><span class="n">管理层</span><span class="t"><i style="width:44%"></i></span><span class="v">9</span></div></div>
+  <div style="text-align:right"><svg width="180" height="38" viewBox="0 0 180 38" aria-hidden="true"><path d="M1.0 24.3 L7.1 26.1 L13.3 23.6 L19.4 30.1 L25.6 35.1 L31.7 36.0 L37.8 28.3 L44.0 21.2 L50.1 24.6 L56.2 28.0 L62.4 25.2 L68.5 22.1 L74.7 15.9 L80.8 13.7 L86.9 2.0 L93.1 13.4 L99.2 12.2 L105.3 7.3 L111.5 2.9 L117.6 12.8 L123.8 15.3 L129.9 18.1 L136.0 16.8 L142.2 22.1 L148.3 10.3 L154.4 17.8 L160.6 24.3 L166.7 30.1 L172.9 26.1 L179.0 24.3" fill="none" stroke="var(--acc)" stroke-width="1.3"/><circle cx="179.0" cy="24.3" r="2" fill="var(--acc)"/></svg>
+    <div class="row2" style="justify-content:flex-end;gap:14px"><span style="color:var(--t3)">30 日股价</span></div>
+    <div class="row2" style="justify-content:flex-end;gap:14px"><span>PE <span class="num">8.85</span></span><span>PB <span class="num">0.86</span></span></div>
+  </div>
+</div>
+<div class="card s3">
+  <div class="hd"><b>宁波银行</b><i>002142</i></div>
+  <div class="tot">52.8<small>/100</small></div>
+  <div style="margin-top:10px"><svg width="150" height="30" viewBox="0 0 150 30" aria-hidden="true"><path d="M1.0 11.7 L6.1 9.4 L11.2 23.2 L16.3 22.6 L21.4 24.7 L26.5 23.2 L31.6 20.0 L36.7 18.9 L41.8 20.2 L46.9 23.6 L52.0 28.0 L57.1 21.5 L62.2 8.7 L67.3 6.7 L72.4 8.6 L77.6 10.3 L82.7 9.3 L87.8 9.1 L92.9 8.1 L98.0 18.8 L103.1 20.9 L108.2 15.5 L113.3 19.7 L118.4 15.5 L123.5 10.2 L128.6 2.0 L133.7 6.6 L138.8 8.9 L143.9 6.3 L149.0 5.8" fill="none" stroke="var(--acc)" stroke-width="1.3"/><circle cx="149.0" cy="5.8" r="2" fill="var(--acc)"/></svg></div>
+  <div class="row2"><span class="num">35.48 元</span><span class="chip buy">买入</span></div>
+  <div class="row2"><span style="color:var(--t3)">PE 7.31 · PB 0.96 · 股息 3.66%</span></div>
+</div>
+<div class="card s3">
+  <div class="hd"><b>工商银行</b><i>601398</i></div>
+  <div class="tot">49.3<small>/100</small></div>
+  <div style="margin-top:10px"><svg width="150" height="30" viewBox="0 0 150 30" aria-hidden="true"><path d="M1.0 17.4 L6.1 18.1 L11.2 19.6 L16.3 22.1 L21.4 26.5 L26.5 28.0 L31.6 25.8 L36.7 21.6 L41.8 21.8 L46.9 23.5 L52.0 19.6 L57.1 15.6 L62.2 10.4 L67.3 9.4 L72.4 2.0 L77.6 8.2 L82.7 6.5 L87.8 7.0 L92.9 6.2 L98.0 9.4 L103.1 11.9 L108.2 10.2 L113.3 9.4 L118.4 9.9 L123.5 7.9 L128.6 10.7 L133.7 14.4 L138.8 16.6 L143.9 13.9 L149.0 13.6" fill="none" stroke="var(--acc)" stroke-width="1.3"/><circle cx="149.0" cy="13.6" r="2" fill="var(--acc)"/></svg></div>
+  <div class="row2"><span class="num">8.93 元</span><span class="chip ">持有</span></div>
+  <div class="row2"><span style="color:var(--t3)">PE 8.28 · PB 0.79 · 股息 3.58%</span></div>
+</div>
+<div class="card s3">
+  <div class="hd"><b>中国银行</b><i>601988</i></div>
+  <div class="tot">47.0<small>/100</small></div>
+  <div style="margin-top:10px"><svg width="150" height="30" viewBox="0 0 150 30" aria-hidden="true"><path d="M1.0 15.0 L6.1 17.3 L11.2 19.0 L16.3 23.0 L21.4 26.0 L26.5 28.0 L31.6 25.3 L36.7 20.3 L41.8 21.7 L46.9 22.3 L52.0 19.0 L57.1 14.3 L62.2 9.0 L67.3 8.7 L72.4 2.0 L77.6 7.3 L82.7 3.3 L87.8 3.7 L92.9 3.3 L98.0 9.3 L103.1 10.7 L108.2 15.0 L113.3 11.7 L118.4 13.7 L123.5 10.3 L128.6 12.3 L133.7 15.7 L138.8 16.3 L143.9 15.0 L149.0 19.0" fill="none" stroke="var(--green)" stroke-width="1.3"/><circle cx="149.0" cy="19.0" r="2" fill="var(--green)"/></svg></div>
+  <div class="row2"><span class="num">7.04 元</span><span class="chip ">持有</span></div>
+  <div class="row2"><span style="color:var(--t3)">PE 8.97 · PB 0.82 · 股息 3.35%</span></div>
+</div></div>
 
-        <tr>
-          <td class="cell-main"><b>招商银行</b><br><span class="code">600036</span></td>
-          <td class="num" data-label="现价" title="价数据源：tencent｜抓取：2026-12-11T16:32:33.598038+08:00">42.51</td>
-          <td class="num" data-label="买入区间"><span class="v">32.70 ~ 42.04<br><span style="color:#e6a23c;font-size:11px">高于区间</span></span></td>
-          <td class="num" data-label="PE" title="PE 数据源：tencent">7.01</td>
-          <td class="num" data-label="PB" title="PB 数据源：tencent">0.91</td>
-          <td class="num" data-label="股息率">4.742</td>
-          <td class="dims" data-label="五维"><span class="v"><span class="dim" title="资产质量">18</span> <span class="dim" title="负债结构">12</span> <span class="dim" title="中间业务">13</span> <span class="dim" title="资本实力">19</span> <span class="dim" title="管理层">16</span></span></td>
-          <td class="num" data-label="总分"><span class="v"><b style="color:#e6a23c;font-size:1.1em">78</b><span class="sub">/100</span></span></td>
-          <td data-label="信号"><span class="v"><span class="badge" style="background:#e6a23c">持有</span></span></td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>工商银行</b><br><span class="code">601398</span></td>
-          <td class="num" data-label="现价" title="价数据源：tencent｜抓取：2026-12-11T16:32:33.598038+08:00">8.93</td>
-          <td class="num" data-label="买入区间"><span class="v">7.91 ~ 10.17<br><span style="color:#2e7d32;font-size:11px">区间内</span></span></td>
-          <td class="num" data-label="PE" title="PE 数据源：tencent">8.28</td>
-          <td class="num" data-label="PB" title="PB 数据源：tencent">0.79</td>
-          <td class="num" data-label="股息率">3.583</td>
-          <td class="dims" data-label="五维"><span class="v"><span class="dim" title="资产质量">10</span> <span class="dim" title="负债结构">8</span> <span class="dim" title="中间业务">9</span> <span class="dim" title="资本实力">12</span> <span class="dim" title="管理层">9</span></span></td>
-          <td class="num" data-label="总分"><span class="v"><b style="color:#e6a23c;font-size:1.1em">49</b><span class="sub">/100</span></span></td>
-          <td data-label="信号"><span class="v"><span class="badge" style="background:#e6a23c">持有</span></span></td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>建设银行</b><br><span class="code">601939</span></td>
-          <td class="num" data-label="现价" title="价数据源：tencent｜抓取：2026-12-11T16:32:33.598038+08:00">12.04</td>
-          <td class="num" data-label="买入区间"><span class="v">9.80 ~ 12.60<br><span style="color:#2e7d32;font-size:11px">区间内</span></span></td>
-          <td class="num" data-label="PE" title="PE 数据源：tencent">8.85</td>
-          <td class="num" data-label="PB" title="PB 数据源：tencent">0.86</td>
-          <td class="num" data-label="股息率">3.355</td>
-          <td class="dims" data-label="五维"><span class="v"><span class="dim" title="资产质量">11</span> <span class="dim" title="负债结构">10</span> <span class="dim" title="中间业务">9</span> <span class="dim" title="资本实力">14</span> <span class="dim" title="管理层">9</span></span></td>
-          <td class="num" data-label="总分"><span class="v"><b style="color:#e6a23c;font-size:1.1em">53</b><span class="sub">/100</span></span></td>
-          <td data-label="信号"><span class="v"><span class="badge" style="background:#e6a23c">持有</span></span></td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>农业银行</b><br><span class="code">601288</span></td>
-          <td class="num" data-label="现价" title="价数据源：tencent｜抓取：2026-12-11T16:32:33.598038+08:00">7.47</td>
-          <td class="num" data-label="买入区间"><span class="v">5.81 ~ 7.47<br><span style="color:#2e7d32;font-size:11px">区间内</span></span></td>
-          <td class="num" data-label="PE" title="PE 数据源：tencent">8.52</td>
-          <td class="num" data-label="PB" title="PB 数据源：tencent">0.9</td>
-          <td class="num" data-label="股息率">3.481</td>
-          <td class="dims" data-label="五维"><span class="v"><span class="dim" title="资产质量">14</span> <span class="dim" title="负债结构">9</span> <span class="dim" title="中间业务">12</span> <span class="dim" title="资本实力">10</span> <span class="dim" title="管理层">11</span></span></td>
-          <td class="num" data-label="总分"><span class="v"><b style="color:#e6a23c;font-size:1.1em">55</b><span class="sub">/100</span></span></td>
-          <td data-label="信号"><span class="v"><span class="badge" style="background:#e6a23c">持有</span></span></td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>中国银行</b><br><span class="code">601988</span></td>
-          <td class="num" data-label="现价" title="价数据源：tencent｜抓取：2026-12-11T16:32:33.598038+08:00">7.04</td>
-          <td class="num" data-label="买入区间"><span class="v">6.01 ~ 7.73<br><span style="color:#2e7d32;font-size:11px">区间内</span></span></td>
-          <td class="num" data-label="PE" title="PE 数据源：tencent">8.97</td>
-          <td class="num" data-label="PB" title="PB 数据源：tencent">0.82</td>
-          <td class="num" data-label="股息率">3.352</td>
-          <td class="dims" data-label="五维"><span class="v"><span class="dim" title="资产质量">11</span> <span class="dim" title="负债结构">8</span> <span class="dim" title="中间业务">10</span> <span class="dim" title="资本实力">10</span> <span class="dim" title="管理层">7</span></span></td>
-          <td class="num" data-label="总分"><span class="v"><b style="color:#e6a23c;font-size:1.1em">47</b><span class="sub">/100</span></span></td>
-          <td data-label="信号"><span class="v"><span class="badge" style="background:#e6a23c">持有</span></span></td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>宁波银行</b><br><span class="code">002142</span></td>
-          <td class="num" data-label="现价" title="价数据源：tencent｜抓取：2026-12-11T16:32:33.598038+08:00">35.48</td>
-          <td class="num" data-label="买入区间"><span class="v">29.12 ~ 38.83<br><span style="color:#2e7d32;font-size:11px">区间内</span></span></td>
-          <td class="num" data-label="PE" title="PE 数据源：tencent">7.31</td>
-          <td class="num" data-label="PB" title="PB 数据源：tencent">0.96</td>
-          <td class="num" data-label="股息率">3.664</td>
-          <td class="dims" data-label="五维"><span class="v"><span class="dim" title="资产质量">18</span> <span class="dim" title="负债结构">2</span> <span class="dim" title="中间业务">12</span> <span class="dim" title="资本实力">8</span> <span class="dim" title="管理层">12</span></span></td>
-          <td class="num" data-label="总分"><span class="v"><b style="color:#e6a23c;font-size:1.1em">53</b><span class="sub">/100</span></span></td>
-          <td data-label="信号"><span class="v"><span class="badge" style="background:#d48265">买入</span></span></td>
-        </tr>
-</table>
-
-
+<div class="panel">
+  <div class="ph"><h2>小散持仓回撤</h2><span>纯前复权 · 成本为下修后成本 · 锚点滚动 12 个月</span></div>
+  <div class="pb">
 <div class="myh" id="myh-root">
-  <div class="myh-hd">小散持仓回撤<span class="sub">近12个月最高 · 回落≥10点提醒减仓</span></div>
   <div class="myh-empty">持仓回撤数据加载中…</div>
 </div>
-<div class="myh-foot">
-表格由脚本自动生成：<b>最高盈利</b>＝近12个月最高价（前复权）计算的代表盈亏（红涨绿跌）；
-<b>当前盈利</b>＝（当前价 − 下修后成本）÷ 下修后成本；<b>盈利回落</b>＝最高盈利 − 当前盈利（百分点，≥10橙 ≥20红）。
-<b>提醒</b>＝按回落幅度四档：<b>≥10点</b>减仓锁利（红）/<b>≥15点</b>分批接回/<b>≥20点</b>加大买入/<b>≥25点</b>加倍（绿）；
-当前盈利≤0 时只提示买入类（不提示减仓）。基准近12个月滚动、跨年不重置。
-成本由你在 GitHub Secret 手动维护（分红除息日更新为下修后成本）。<b>不展示成本与市值</b>。
+<div class="myh-foot"></div>
 </div>
-<div class="panel" style="margin-top:16px"><h3>雪球大V 追踪（每日观点汇总）</h3>
-  <div id="xq-summary" class="xq-summary">加载中…</div>
-  <div class="sub" id="xq-meta"></div>
-<div class="xqm" id="xqm-root"><div class="xqm-empty">标的提及数据加载中…</div></div>
-<div class="xqm-foot">
-表格由脚本自动生成：仅摘录大V<b>点名提到</b>的标的与对应原话，<b>不判断买卖方向</b>——请看「原文摘录」自行判断。
-账户栏的<b>仓位</b>（满融/X%仓位等）与<b>盈利</b>（账户整体盈亏/收益率）为脚本自动抽取，置于标的表上方。
-转发引用段（//@ 之后）已剔除，不会把网友的持仓算到大V头上。
-同一标的再次被提及则覆盖主行，点「次数」可展开历史；超过 60 天未再提及的条目置灰。
-标的名后带 <span style="color:#e6a23c">?</span> 表示未收录进别名词典，可能与同一标的的其它叫法重复计算。
 </div>
 
-<div class="xqp" id="xqp-root"><div class="xqp-empty">大V画像数据加载中…</div></div>
-<div class="xqp-foot">
-画像由 LLM 依据各人<b>历史发言</b>每日增量修订（重写式、幂等消费），只记录<b>稳定特质</b>，
-不含行情判断与操作建议——<b>仅供参考，不构成投资建议</b>。点「展开画像」查看 5 维度细节与近期演化。
-</div>
+<div class="panel">
+  <div class="ph"><h2>雪球大V 追踪</h2><span>每日观点汇总 · 上游 xueqiu-tracker</span></div>
+  
+<div class="xqc" id="xqc-root"><div class="xqc-empty">雪球数据加载中…</div></div>
 
 </div>
 
-<div class="grid">
-  <div class="panel"><h3>五维雷达对比</h3><canvas id="radar" height="300"></canvas></div>
-  <div class="panel"><h3>各维得分</h3><canvas id="bar" height="300"></canvas></div>
+<div class="panel">
+  <div class="ph"><h2>分析师研报评级</h2><span>事件更新 · 不计入五维评分</span></div>
+  <div class="pb"><div class="rr"><div>招商银行 <span class="o">买入</span></div><div class="o">东海证券</div><div class="r">2026-11-03</div></div><div class="rr"><div>工商银行 <span class="o">买入</span></div><div class="o">北京智研科信咨询</div><div class="r">2026-10-07</div></div><div class="rr"><div>建设银行 <span class="o">增持</span></div><div class="o">国信证券</div><div class="r">2026-09-02</div></div><div class="rr"><div>农业银行 <span class="o">增持</span></div><div class="o">国信证券</div><div class="r">2026-11-01</div></div><div class="rr"><div>中国银行 <span class="o">增持</span></div><div class="o">国信证券</div><div class="r">2026-08-31</div></div><div class="rr"><div>宁波银行 <span class="o">买入</span></div><div class="o">东海证券</div><div class="r">2026-11-04</div></div></div>
 </div>
 
-<div class="panel" style="margin-top:16px"><h3>分析师研报评级（事件更新 · 不计入五维评分）</h3>
-<table class="s-table">
-<tr class="hdr"><th>银行</th><th>东财评级</th><th>最新机构</th><th class="num">近一月研报</th><th>数据日期</th></tr>
+<details class="cal">
+  <summary>口径与方法论</summary>
+  <div class="c">
+    <p><b>五维评分</b>　资产质量 / 负债结构 / 中间业务 / 资本实力 / 管理层，每维 0–20，总分 0–100。
+    财务字段（不良率、拨备覆盖率、非息占比、资本充足率、ROE 等）为季度数据，取自最近一期财报，每日不更新；
+    现价 / PE / PB / 股息率每日盘后刷新。买入信号基于 PB 破净程度与股息率，结合五维总分判定。</p>
+    <p><b>买入区间</b>　由五维引擎按估值风格算出：收益型（招行 / 四大行）取 PB 0.7~0.9 对应价，
+    成长型（宁波）取 PE 6~8 对应价。区间内的刻度条是当日价格在区间里的位置，
+    「低于强买线」标红（更划算）、「高于区间」标橙（偏贵）。</p>
+    <p><b>持仓回撤</b>　纯前复权（剔除分红），成本为手动维护的下修后成本。
+    最高盈利 = 近 12 个月最高价对应盈利；盈利回落 = 最高盈利 − 当前盈利（百分点）。
+    提醒按回落幅度四档：≥10 点减仓锁利 / ≥15 点分批接回 / ≥20 点加大买入 / ≥25 点加倍；
+    当前盈利 ≤0 时只提示买入类。默认不展示成本与市值。</p>
+    <p><b>雪球数据</b>　只摘录大V 点名提到的标的与对应原话，不判断买卖方向；转发引用段（//@ 之后）已剔除。
+    数量标「🔒 人工」者为人工维护、不随自动抽取更新；标「?」表示未收录进别名词典，可能与同一标的的其它叫法重复计数。
+    超过 60 天未再提及的条目置灰。投资画像由 LLM 依据历史发言每日增量修订，只记录稳定特质，不含行情判断。</p>
+    <p><b>数据源</b>　行情 腾讯 / 新浪 / akshare / baostock；雪球 xueqiu-tracker（浏览器端实时拉取）。</p>
+    <p><b>免责</b>　本项目仅作个人研究记录，不构成任何投资建议。</p>
+  </div>
+</details>
 
-        <tr>
-          <td class="cell-main"><b>招商银行</b></td>
-          <td data-label="东财评级">买入</td>
-          <td data-label="最新机构">东海证券</td>
-          <td class="num" data-label="近一月研报">0</td>
-          <td class="code" data-label="数据日期">2026-11-03</td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>工商银行</b></td>
-          <td data-label="东财评级">买入</td>
-          <td data-label="最新机构">北京智研科信咨询</td>
-          <td class="num" data-label="近一月研报">0</td>
-          <td class="code" data-label="数据日期">2026-10-07</td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>建设银行</b></td>
-          <td data-label="东财评级">增持</td>
-          <td data-label="最新机构">国信证券</td>
-          <td class="num" data-label="近一月研报">0</td>
-          <td class="code" data-label="数据日期">2026-09-02</td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>农业银行</b></td>
-          <td data-label="东财评级">增持</td>
-          <td data-label="最新机构">国信证券</td>
-          <td class="num" data-label="近一月研报">0</td>
-          <td class="code" data-label="数据日期">2026-11-01</td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>中国银行</b></td>
-          <td data-label="东财评级">增持</td>
-          <td data-label="最新机构">国信证券</td>
-          <td class="num" data-label="近一月研报">0</td>
-          <td class="code" data-label="数据日期">2026-08-31</td>
-        </tr>
-        <tr>
-          <td class="cell-main"><b>宁波银行</b></td>
-          <td data-label="东财评级">买入</td>
-          <td data-label="最新机构">东海证券</td>
-          <td class="num" data-label="近一月研报">0</td>
-          <td class="code" data-label="数据日期">2026-11-04</td>
-        </tr>
-</table>
+  <div class="themeSw" id="themeSw" role="group" aria-label="主题">
+    <span class="lab">主题</span>
+    <button type="button" data-mode="auto">自动</button>
+    <button type="button" data-mode="light">浅色</button>
+    <button type="button" data-mode="dark">深色</button>
+  </div>
 </div>
+<script>window.__MY_HOLDINGS__=[{"code": "600036", "name": "招商银行", "ytd_high_profit_pct": 20.35, "current_profit_pct": 16.27, "profit_drawdown_pct": 4.08, "reminder": ""}, {"code": "03968", "name": "招商银行H", "ytd_high_profit_pct": 52.28, "current_profit_pct": 44.74, "profit_drawdown_pct": 7.54, "reminder": ""}, {"code": "600900", "name": "长江电力", "ytd_high_profit_pct": 17.31, "current_profit_pct": 12.47, "profit_drawdown_pct": 4.85, "reminder": ""}, {"code": "QQQM", "name": "Invesco纳指100ETF", "ytd_high_profit_pct": 11.05, "current_profit_pct": -6.12, "profit_drawdown_pct": 17.17, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "050025", "name": "博时标普500A", "ytd_high_profit_pct": 4.4, "current_profit_pct": -6.06, "profit_drawdown_pct": 10.45, "reminder": "已回落≥10点，当前亏损中，暂不减仓锁利"}, {"code": "017091", "name": "景顺长城纳指科技", "ytd_high_profit_pct": 3.16, "current_profit_pct": -19.97, "profit_drawdown_pct": 23.13, "reminder": "已回落≥20点，当前亏损中，可考虑加大买入"}, {"code": "020602", "name": "易方达红利低波A", "ytd_high_profit_pct": 5.79, "current_profit_pct": 2.22, "profit_drawdown_pct": 3.57, "reminder": ""}, {"code": "080006", "name": "长盛环球行业A", "ytd_high_profit_pct": 13.51, "current_profit_pct": -4.18, "profit_drawdown_pct": 17.69, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "003376", "name": "广发中债7-10年A", "ytd_high_profit_pct": 1.62, "current_profit_pct": 1.62, "profit_drawdown_pct": 0.0, "reminder": ""}];</script>
 
-<div class="note">
-<b>方法论</b>：评分采用招招五维模型（资产质量/负债结构/中间业务/资本实力/管理层，每维0-20，总分0-100）。
-财务字段（不良率、拨备覆盖率、非息占比、资本充足率、ROE等）为季度数据，来自最近一期财报，每日不更新；
-现价/PE/PB/股息率为每日盘后刷新。买入信号基于 PB 破净程度与股息率，结合五维总分判定。
-<b>买入区间</b>：由五维引擎按估值风格动态计算——收益型（招行/四大行）取 PB 0.7~0.9 对应价，成长型（宁波）取 PE 6~8 对应价；
-「区间内」为绿色、「低于强买线」为红色（更划算）、「高于区间」为橙色。
-<b>免责</b>：本项目仅作个人研究记录，不构成任何投资建议。
-</div>
-</div>
 <script>
-new Chart(document.getElementById('radar'), {"type": "radar", "data": {"labels": ["资产质量", "负债结构", "中间业务", "资本实力", "管理层"], "datasets": [{"label": "招行", "data": [17.8, 12.0, 13.1, 18.7, 16.5], "borderColor": "#c23531", "backgroundColor": "#c2353122", "pointBackgroundColor": "#c23531"}, {"label": "工行", "data": [10.5, 8.3, 9.4, 12.5, 8.6], "borderColor": "#2f4554", "backgroundColor": "#2f455422", "pointBackgroundColor": "#2f4554"}, {"label": "建行", "data": [11.4, 10.1, 8.8, 14.3, 8.8], "borderColor": "#61a0a8", "backgroundColor": "#61a0a822", "pointBackgroundColor": "#61a0a8"}, {"label": "农行", "data": [13.5, 9.4, 11.7, 9.7, 10.9], "borderColor": "#d48265", "backgroundColor": "#d4826522", "pointBackgroundColor": "#d48265"}, {"label": "中行", "data": [10.6, 8.3, 10.5, 10.4, 7.2], "borderColor": "#91c7ae", "backgroundColor": "#91c7ae22", "pointBackgroundColor": "#91c7ae"}, {"label": "宁波", "data": [18.3, 2.2, 11.9, 8.3, 12.1], "borderColor": "#749f83", "backgroundColor": "#749f8322", "pointBackgroundColor": "#749f83"}]}, "options": {"scales": {"r": {"min": 0, "max": 20, "ticks": {"stepSize": 5}}}, "plugins": {"legend": {"position": "bottom"}}}});
-new Chart(document.getElementById('bar'), {"type": "bar", "data": {"labels": ["招行", "工行", "建行", "农行", "中行", "宁波"], "datasets": [{"label": "总分", "data": [78.1, 49.300000000000004, 53.400000000000006, 55.199999999999996, 47.0, 52.800000000000004], "backgroundColor": ["#c23531", "#2f4554", "#61a0a8", "#d48265", "#91c7ae", "#749f83"]}]}, "options": {"plugins": {"legend": {"display": false}}, "scales": {"y": {"beginAtZero": true, "max": 100}}}});
-</script>
-<script>
-(function(){
-  var API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/latest.json";
-  var CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/latest.json";
-  function fill(d){
-    var s=d&&d.daily_summary;
-    document.getElementById('xq-summary').textContent=(s&&s.trim())?s:"（今日暂无大V观点汇总）";
-    if(d&&d.fetched_at) document.getElementById('xq-meta').textContent="数据来源：xueqiu-tracker ｜ 抓取于 "+d.fetched_at;
-  }
-  function b64ToObj(b64){
-    var bin=atob(b64.replace(/\s/g,''));
-    var bytes=new Uint8Array(bin.length);
-    for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
-  }
-  function tryUrl(url,isApi){
-    return fetch(url,{cache:'no-store'}).then(function(r){
-      if(!r.ok) throw new Error(r.status);
-      return r.json();
-    }).then(function(d){
-      return isApi ? (d&&d.content ? b64ToObj(d.content) : (function(){throw new Error('empty');})()) : d;
-    });
-  }
-  tryUrl(API,true).catch(function(){return tryUrl(CDN,false);}).then(fill)
-    .catch(function(){document.getElementById('xq-summary').textContent="（雪球大V数据暂不可得）";});
-})();
-</script><script>window.__MY_HOLDINGS__=[{"code": "600036", "name": "招商银行", "ytd_high_profit_pct": 20.35, "current_profit_pct": 16.27, "profit_drawdown_pct": 4.08, "reminder": ""}, {"code": "03968", "name": "招商银行H", "ytd_high_profit_pct": 52.28, "current_profit_pct": 44.74, "profit_drawdown_pct": 7.54, "reminder": ""}, {"code": "600900", "name": "长江电力", "ytd_high_profit_pct": 17.31, "current_profit_pct": 12.47, "profit_drawdown_pct": 4.85, "reminder": ""}, {"code": "QQQM", "name": "Invesco纳指100ETF", "ytd_high_profit_pct": 11.05, "current_profit_pct": -7.26, "profit_drawdown_pct": 18.31, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "050025", "name": "博时标普500A", "ytd_high_profit_pct": 4.4, "current_profit_pct": -3.33, "profit_drawdown_pct": 7.73, "reminder": ""}, {"code": "017091", "name": "景顺长城纳指科技", "ytd_high_profit_pct": 3.16, "current_profit_pct": -17.17, "profit_drawdown_pct": 20.33, "reminder": "已回落≥20点，当前亏损中，可考虑加大买入"}, {"code": "020602", "name": "易方达红利低波A", "ytd_high_profit_pct": 5.79, "current_profit_pct": 3.4, "profit_drawdown_pct": 2.39, "reminder": ""}, {"code": "080006", "name": "长盛环球行业A", "ytd_high_profit_pct": 13.51, "current_profit_pct": -1.18, "profit_drawdown_pct": 14.69, "reminder": "已回落≥10点，当前亏损中，暂不减仓锁利"}, {"code": "003376", "name": "广发中债7-10年A", "ytd_high_profit_pct": 1.44, "current_profit_pct": 1.44, "profit_drawdown_pct": 0.0, "reminder": ""}];</script><script>
-(function(){
-  var MENT_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/mentions.json";
-  var MENT_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/mentions.json";
-  var STALE_DAYS=60;
-
-  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-  function pad(n){return n<10?"0"+n:""+n;}
-  function fmt(ts){var d=new Date(ts);
-    return pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());}
-  function ageDays(ts){return Math.floor((Date.now()-ts)/86400000);}
-
-  function accTag(acc){
-    if(!acc) return "";
-    var rows="";
-    if(acc.position){
-      rows+='<div class="xqm-acc-row"><span class="xqm-acc-k">仓位</span>'+
-        '<span class="xqm-acc-v">'+esc(acc.position)+'</span>'+
-        (acc.position_at?'<span class="xqm-acc-d">'+fmt(acc.position_at)+'</span>':'')+
-        (acc.position_quoted?'<span class="xqm-acc-q">引述</span>':'')+'</div>';
-    }
-    if(acc.pnl){
-      rows+='<div class="xqm-acc-row"><span class="xqm-acc-k">盈利</span>'+
-        '<span class="xqm-acc-v">'+esc(acc.pnl)+'</span>'+
-        (acc.pnl_at?'<span class="xqm-acc-d">'+fmt(acc.pnl_at)+'</span>':'')+
-        (acc.pnl_quoted?'<span class="xqm-acc-q">引述</span>':'')+'</div>';
-    }
-    return rows?'<div class="xqm-acc">'+rows+'</div>':"";
-  }
-
-  function rowHtml(name,s,idx){
-    var L=s.latest||{}, age=ageDays(L.at), stale=age>STALE_DAYS;
-    var his=(s.history||[]);
-    // 数量列：人工锁定标的（mentions.json 里带 qty_locked，见 xueqiu-tracker
-    // config.QTY_LOCKED）额外挂「🔒 人工」角标——该数值由人工维护，不随自动抽取更新。
-    var qCell=L.qty
-      ? esc(L.qty)+(L.qty_locked?'<span class="xqm-lock" title="人工维护，不随自动抽取更新">🔒 人工</span>':'')
-      : '<span style="color:#ccc">—</span>';
-    var nCell=his.length
-      ? '<button type="button" data-t="'+idx+'">'+s.mention_count+'</button>'
-      : '<button type="button" class="flat">'+s.mention_count+'</button>';
-    var h='<tr'+(stale?' class="stale"':'')+'>'+
-      '<td class="cell-main"><span class="xqm-sym">'+esc(name)+'</span>'+
-        (s.normalized?'':'<span class="xqm-unk" title="未收录进别名词典">?</span>')+'</td>'+
-      '<td class="xqm-t" data-label="最近提及">'+fmt(L.at)+'</td>'+
-      '<td class="xqm-age c-age" data-label="距今">'+age+'天</td>'+
-      '<td class="xqm-q" data-label="原文摘录">'+esc(L.quote)+'</td>'+
-      '<td class="xqm-qty" data-label="数量">'+qCell+'</td>'+
-      '<td class="xqm-n" data-label="次数">'+nCell+'</td></tr>';
-    if(his.length){
-      var inner=his.map(function(r){
-        return '<div class="h"><span>'+fmt(r.at)+'</span><em style="font-style:normal">'+
-               esc(r.quote)+(r.qty?'（'+esc(r.qty)+'）':'')+'</em></div>';}).join("");
-      h+='<tr class="xqm-his" id="xqm-h'+idx+'" style="display:none"><td colspan="6">'+inner+'</td></tr>';
-    }
-    return h;
-  }
-
-  function userHtml(u,seq){
-    var syms=u.symbols||{};
-    var keys=Object.keys(syms).sort(function(a,b){
-      return (syms[b].latest.at||0)-(syms[a].latest.at||0);});
-    var body="";
-    if(!keys.length){
-      body='<div class="xqm-empty">暂无点名提及的标的</div>';
-    }else{
-      var rows=keys.map(function(k,i){return rowHtml(k,syms[k],seq+"_"+i);}).join("");
-      body='<table><thead><tr>'+
-        '<th style="width:92px">标的</th><th style="width:92px">最近提及</th>'+
-        '<th class="c-age" style="width:52px">距今</th><th>原文摘录</th>'+
-        '<th style="width:66px">数量</th><th style="width:52px">次数</th>'+
-        '</tr></thead><tbody>'+rows+'</tbody></table>';
-    }
-    return '<div class="xqm-user"><div class="xqm-hd"><span class="xqm-name">'+
-      esc(u.name)+'</span></div>'+accTag(u.account)+body+'</div>';
-  }
-
-  function render(d){
-    var root=document.getElementById('xqm-root');
-    if(!root) return;
-    var users=(d&&d.users)?Object.keys(d.users).map(function(k){return d.users[k];}):[];
-    if(!users.length){root.innerHTML='<div class="xqm-empty">（暂无标的提及数据）</div>';return;}
-    root.innerHTML=users.map(function(u,i){return userHtml(u,i);}).join("");
-    root.addEventListener('click',function(e){
-      var b=e.target.closest('button[data-t]'); if(!b) return;
-      var tr=document.getElementById('xqm-h'+b.getAttribute('data-t'));
-      if(tr) tr.style.display=(tr.style.display==='none')?'':'none';
-    });
-  }
-
-  function b64ToObj(b64){
-    var bin=atob(b64.replace(/\s/g,''));
-    var bytes=new Uint8Array(bin.length);
-    for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
-  }
-  function tryUrl(url,isApi){
-    return fetch(url,{cache:'no-store'}).then(function(r){
-      if(!r.ok) throw new Error(r.status);
-      return r.json();
-    }).then(function(d){
-      return isApi ? (d&&d.content ? b64ToObj(d.content)
-                                   : (function(){throw new Error('empty');})()) : d;
-    });
-  }
-  if(window.__XQM_INLINE__){ render(window.__XQM_INLINE__); return; }
-  tryUrl(MENT_API,true).catch(function(){return tryUrl(MENT_CDN,false);}).then(render)
-    .catch(function(){
-      var root=document.getElementById('xqm-root');
-      if(root) root.innerHTML='<div class="xqm-empty">（标的提及数据暂不可得）</div>';
-    });
-})();
-</script><script>
 (function(){
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-  function pct(v){
-    if(v==null||isNaN(v)) return '<span style="color:#bbb">—</span>';
-    var cls = v>=0 ? 'myh-pos':'myh-neg';
+  function pct(v,cls){
+    if(v==null||isNaN(v)) return '<span style="color:var(--t3,#bbb)">—</span>';
     var sign = v>0?'+':'';
     return '<span class="'+cls+'">'+sign+v.toFixed(2)+'%</span>';
   }
   function ddCell(v){
-    if(v==null||isNaN(v)) return '<span style="color:#bbb">—</span>';
-    var cls = v>=20 ? 'myh-dd2' : (v>=10 ? 'myh-dd1' : 'myh-dd0');
-    return '<span class="'+cls+'">-'+v.toFixed(2)+'pp</span>';
-  }
-  function remSpan(txt){
-    var buy = /接回|加大|加倍/.test(txt);
-    return '<span class="'+(buy?'myh-buy':'myh-alert')+'">'+esc(txt)+'</span>';
+    if(v==null||isNaN(v)) return '<span style="color:var(--t3,#bbb)">—</span>';
+    var cls = v>=20?'myh-dd2':(v>=10?'myh-dd1':'myh-dd0');
+    var sign = v>=0.005?'−':'';
+    return '<span class="'+cls+'">'+sign+Math.abs(v).toFixed(2)+' pp</span>';
   }
   function rowHtml(h){
-    var alert = !!h.reminder;
-    var buy = alert && /接回|加大|加倍/.test(h.reminder);
-    var rem = alert ? remSpan(h.reminder) : '<span style="color:#bbb">—</span>';
-    return '<tr'+(buy?' class="buy"':(alert?' class="alert"':''))+'>'+
-      '<td class="cell-main"><span class="myh-sym">'+esc(h.name)+'</span></td>'+
-      '<td class="myh-code" data-label="代码">'+esc(h.code)+'</td>'+
-      '<td class="myh-num" data-label="最高盈利">'+pct(h.ytd_high_profit_pct)+'</td>'+
-      '<td class="myh-num" data-label="当前盈利">'+pct(h.current_profit_pct)+'</td>'+
-      '<td class="myh-num" data-label="盈利回落">'+ddCell(h.profit_drawdown_pct)+'</td>'+
-      '<td class="cell-rem'+(alert?'':' rem-empty')+'" data-label="提醒">'+rem+'</td>'+
+    var on = !!h.reminder;
+    return '<tr>'+
+      '<td class="cell-main"><span class="myh-sym">'+esc(h.name)+'</span>'+
+        '<i class="myh-code">'+esc(h.code)+'</i></td>'+
+      '<td class="myh-num" data-label="最高盈利">'+pct(h.ytd_high_profit_pct,'myh-pos')+'</td>'+
+      '<td class="myh-num" data-label="当前盈利">'+pct(h.current_profit_pct, h.current_profit_pct>=0?'myh-pos':'myh-neg')+'</td>'+
+      '<td class="myh-cell-dd" data-label="盈利回落（百分点）">'+ddCell(h.profit_drawdown_pct)+'</td>'+
+      '<td class="myh-cell-rem'+(on?' on':'')+'" data-label="提醒">'+(on?esc(h.reminder):'—')+'</td>'+
       '</tr>';
   }
   function render(list){
     var root=document.getElementById('myh-root');
     if(!root) return;
     if(!list || !list.length){root.innerHTML='<div class="myh-empty">（暂无持仓回撤数据）</div>';return;}
-    var rows=list.map(rowHtml).join("");
     root.innerHTML='<table><thead><tr>'+
-      '<th style="width:120px">标的</th><th style="width:80px">代码</th>'+
-      '<th style="width:110px;text-align:right">最高盈利</th>'+
-      '<th style="width:110px;text-align:right">当前盈利</th>'+
-      '<th style="width:100px;text-align:right">盈利回落</th>'+
-      '<th style="width:180px">提醒</th>'+
-      '</tr></thead><tbody>'+rows+'</tbody></table>';
+      '<th>标的</th>'+
+      '<th class="n">最高盈利</th>'+
+      '<th class="n">当前盈利</th>'+
+      '<th>盈利回落（百分点）</th>'+
+      '<th>提醒</th>'+
+      '</tr></thead><tbody>'+list.map(rowHtml).join("")+'</tbody></table>';
   }
   if(window.__MY_HOLDINGS__) { render(window.__MY_HOLDINGS__); return; }
-  // 兜底：若页面未内联，可在此加 fetch；当前 cmb 页面构建时已内联
 })();
-</script><script>
+</script>
+<script>
 (function(){
-  var RAW="https://raw.githubusercontent.com/homjanon/xueqiu-tracker/main/data/vip_profiles.json";
-  var PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent(RAW);
-  var API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/vip_profiles.json";
-  var CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/vip_profiles.json";
+  var BASE="homjanon/xueqiu-tracker/main/data/";
+  var PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent("https://raw.githubusercontent.com/"+BASE);
+  var MENT_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/mentions.json";
+  var MENT_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/mentions.json";
+  var PROF_PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent("https://raw.githubusercontent.com/"+BASE+"vip_profiles.json");
+  var PROF_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/vip_profiles.json";
+  var PROF_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/vip_profiles.json";
+  var STALE_DAYS=60;
   var DIMS=["投资理念","选股与分析方法","交易与仓位习惯","关注领域与常谈标的","风险态度与心理特质"];
 
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function pad(n){return n<10?"0"+n:""+n;}
+  function fmt(ts){if(!ts) return "";var d=new Date(ts);
+    return pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());}
+  function ageDays(ts){return Math.floor((Date.now()-ts)/86400000);}
 
-  function userCard(u,seq){
-    var p=(u&&u.profile)||{};
-    var rows="";
-    DIMS.forEach(function(k){
-      if(p[k]) rows+='<div class="xqp-row"><span class="xqp-k">'+k+'</span>'+
-        '<span class="xqp-v">'+esc(p[k])+'</span></div>';
-    });
-    if(!rows) return "";
-    var evo=(u.evolution||[]).slice(-3).map(function(l){
-      return '<div>'+esc(l)+'</div>';}).join("");
-    var det='<div class="xqp-det" id="xqp-d'+seq+'" style="display:none">'+rows+
-      (evo?'<div class="xqp-evo"><span class="t">近期演化</span>'+evo+'</div>':'')+'</div>';
-    return '<div class="xqp-user"><div class="xqp-u-hd">'+
-      '<span class="xqp-name">'+esc(u.name||'')+'</span>'+
-      (u.last_profile_date?'<span class="xqp-date">画像更新 '+esc(u.last_profile_date)+'</span>':'')+
-      '<button type="button" data-p="'+seq+'">展开画像</button></div>'+
-      '<div class="xqp-sum">'+esc(u.summary||'')+'</div>'+det+'</div>';
+  function accRows(acc){
+    if(!acc) return "";
+    var out="";
+    if(acc.position){
+      out+='<div class="xqc-acc-row"><span class="xqc-acc-k">仓位</span>'+
+        '<span class="xqc-acc-v">'+esc(acc.position)+'</span>'+
+        (acc.position_at?'<span class="xqc-acc-d">'+fmt(acc.position_at)+'</span>':'')+
+        (acc.position_quoted?'<span class="xqc-acc-q">引述</span>':'')+'</div>';
+    }
+    if(acc.pnl){
+      out+='<div class="xqc-acc-row"><span class="xqc-acc-k">盈利</span>'+
+        '<span class="xqc-acc-v">'+esc(acc.pnl)+'</span>'+
+        (acc.pnl_at?'<span class="xqc-acc-d">'+fmt(acc.pnl_at)+'</span>':'')+
+        (acc.pnl_quoted?'<span class="xqc-acc-q">引述</span>':'')+'</div>';
+    }
+    return out?'<div class="xqc-acc">'+out+'</div>':"";
   }
 
-  function render(d){
-    var root=document.getElementById('xqp-root');
+  function symRow(name,s,idx){
+    var L=s.latest||{}, age=ageDays(L.at), stale=age>STALE_DAYS, his=s.history||[];
+    var qty=L.qty?esc(L.qty)+(L.qty_locked?'<span class="xqc-lock" title="人工维护，不随自动抽取更新">🔒 人工</span>':""):"—";
+    var n=his.length?'<button type="button" data-t="'+idx+'">'+s.mention_count+'</button>'
+                    :'<button type="button" class="flat">'+s.mention_count+'</button>';
+    var h='<tr'+(stale?' class="stale"':'')+'>'+
+      '<td class="xqc-sym">'+esc(name)+(s.normalized?"":'<span class="xqc-unk" title="未收录进别名词典">?</span>')+'</td>'+
+      '<td class="n">'+fmt(L.at)+'</td>'+
+      '<td class="n c-age" style="text-align:right">'+age+'天</td>'+
+      '<td class="q"><span class="clamp" title="'+esc(L.quote)+'">'+esc(L.quote||"—")+'</span></td>'+
+      '<td class="n xqc-qty" style="text-align:right">'+qty+'</td>'+
+      '<td class="n xqc-n" style="text-align:right">'+n+'</td></tr>';
+    if(his.length){
+      var inner=his.map(function(r){
+        return '<div class="h"><span>'+fmt(r.at)+'</span><em style="font-style:normal">'+
+               esc(r.quote)+(r.qty?'（'+esc(r.qty)+'）':'')+'</em></div>';}).join("");
+      h+='<tr class="xqc-his" id="xqc-h'+idx+'" style="display:none"><td colspan="6">'+inner+'</td></tr>';
+    }
+    return h;
+  }
+
+  function userBlock(u,p,seq){
+    var syms=u.symbols||{}, keys=Object.keys(syms).sort(function(a,b){
+      return ((syms[b].latest||{}).at||0)-((syms[a].latest||{}).at||0);});
+    var body;
+    if(!keys.length){
+      body='<div class="xqc-empty">暂无点名提及的标的</div>';
+    }else{
+      var rows=keys.map(function(k,i){return symRow(k,syms[k],seq+"_"+i);}).join("");
+      body='<table><thead><tr>'+
+        '<th>标的</th><th>最近提及</th><th class="c-age" style="text-align:right">距今</th>'+
+        '<th>原文摘录</th><th style="text-align:right">数量</th><th style="text-align:right">次数</th>'+
+        '</tr></thead><tbody>'+rows+'</tbody></table>';
+    }
+    var prof=(p&&p.profile)||{}, det="";
+    DIMS.forEach(function(k){
+      if(prof[k]) det+='<div class="xqc-row"><span class="xqc-k">'+k+'</span>'+
+        '<span class="xqc-v">'+esc(prof[k])+'</span></div>';
+    });
+    var evo=((p&&p.evolution)||[]).slice(-3).map(function(l){return "<div>"+esc(l)+"</div>";}).join("");
+    if(det||evo){
+      body+='<details class="xqc-more"><summary>投资画像</summary><div class="xqc-det">'+det+
+        (evo?'<div class="xqc-evo"><span class="t">近期演化</span>'+evo+'</div>':'')+'</div></details>';
+    }
+    return '<div class="xqc-user">'+
+      '<div class="xqc-hd"><span class="xqc-name">'+esc(u.name||"")+'</span>'+
+      (p&&p.last_profile_date?'<span class="xqc-date">画像 '+esc(p.last_profile_date)+'</span>':'')+'</div>'+
+      (p&&p.summary?'<div class="xqc-sum">'+esc(p.summary)+'</div>':'')+
+      accRows(u.account)+body+'</div>';
+  }
+
+  function render(ment,pf){
+    var root=document.getElementById("xqc-root");
     if(!root) return;
-    var users=(d&&d.users)?d.users:{};
-    var html=Object.keys(users).map(function(k,i){return userCard(users[k],i);})
-      .join("").replace(/^\s+|\s+$/g,"");
-    root.innerHTML=html||'<div class="xqp-empty">（画像尚未生成，等 xueqiu-tracker 首轮运行后出现）</div>';
-    root.addEventListener('click',function(e){
-      var b=e.target.closest('button[data-p]'); if(!b) return;
-      var det=document.getElementById('xqp-d'+b.getAttribute('data-p'));
-      if(!det) return;
-      var open=det.style.display!=='none';
-      det.style.display=open?'none':'';
-      b.textContent=open?'展开画像':'收起画像';
+    var users=(ment&&ment.users)?ment.users:{};
+    var profs=(pf&&pf.users)?pf.users:{};
+    var keys=Object.keys(users);
+    if(!keys.length){root.innerHTML='<div class="xqc-empty">（暂无雪球数据）</div>';return;}
+    root.innerHTML=keys.map(function(k,i){return userBlock(users[k],profs[k],i);}).join("");
+    root.addEventListener("click",function(e){
+      var b=e.target.closest("button[data-t]"); if(!b) return;
+      var tr=document.getElementById("xqc-h"+b.getAttribute("data-t"));
+      if(tr) tr.style.display=(tr.style.display==="none")?"":"none";
     });
   }
 
   function b64ToObj(b64){
-    var bin=atob(b64.replace(/\s/g,''));
-    var bytes=new Uint8Array(bin.length);
+    var bin=atob(b64.replace(/\s/g,"")), bytes=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    return JSON.parse(new TextDecoder("utf-8").decode(bytes));
   }
   function tryUrl(url,isApi){
-    return fetch(url,{cache:'no-store'}).then(function(r){
-      if(!r.ok) throw new Error(r.status);
-      return r.json();
+    return fetch(url,{cache:"no-store"}).then(function(r){
+      if(!r.ok) throw new Error(r.status); return r.json();
     }).then(function(d){
-      return isApi ? (d&&d.content ? b64ToObj(d.content)
-                                   : (function(){throw new Error('empty');})()) : d;
+      return isApi?(d&&d.content?b64ToObj(d.content):(function(){throw new Error("empty");})()):d;
     });
   }
-  tryUrl(PROXY,false)
-    .catch(function(){return tryUrl(API,true);})
-    .catch(function(){return tryUrl(CDN,false);})
-    .then(render)
-    .catch(function(){
-      var root=document.getElementById('xqp-root');
-      if(root) root.innerHTML='<div class="xqp-empty">（大V画像数据暂不可得）</div>';
-    });
+  function first(urls){
+    var i=0;
+    function next(){
+      if(i>=urls.length) return Promise.reject(new Error("all failed"));
+      var u=urls[i++];
+      return tryUrl(u[0],u[1]).catch(next);
+    }
+    return next();
+  }
+
+  // 兼容两种内联形态：{m,p} 双文档；或直接是 mentions 文档（build_my_preview.py 传的就是后者）
+  if(window.__XQC_INLINE__){
+    var I=window.__XQC_INLINE__;
+    render(I.m||I, I.p||null);
+    return;
+  }
+  Promise.all([
+    first([[MENT_API,true],[MENT_CDN,false]]).catch(function(){return {users:{}};}),
+    first([[PROF_PROXY,false],[PROF_API,true],[PROF_CDN,false]]).catch(function(){return {users:{}};})
+  ]).then(function(r){
+    if((!r[0]||!r[0].users||!Object.keys(r[0].users).length) &&
+       (!r[1]||!r[1].users||!Object.keys(r[1].users).length)){
+      document.getElementById("xqc-root").innerHTML='<div class="xqc-empty">（雪球数据暂不可得）</div>';
+      return;
+    }
+    render(r[0],r[1]);
+  }).catch(function(){
+    var root=document.getElementById("xqc-root");
+    if(root) root.innerHTML='<div class="xqc-empty">（雪球数据暂不可得）</div>';
+  });
 })();
-</script></body></html>
+</script>
+<script>
+(function(){
+  var KEY='cmb-theme', btns=document.querySelectorAll('#themeSw button');
+  function apply(mode){
+    var root=document.documentElement;
+    if(mode==='auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', mode);
+    for(var i=0;i<btns.length;i++){
+      var on=btns[i].getAttribute('data-mode')===mode;
+      btns[i].className = on?'on':'';
+      btns[i].setAttribute('aria-pressed', on?'true':'false');
+    }
+  }
+  for(var j=0;j<btns.length;j++){
+    btns[j].addEventListener('click', function(){
+      apply(this.getAttribute('data-mode'));
+      try{ localStorage.setItem(KEY, this.getAttribute('data-mode')); }catch(e){}
+    });
+  }
+  apply(window.__cmbTheme || 'auto');
+})();
+</script>
+</body></html>
