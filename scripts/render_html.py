@@ -568,18 +568,25 @@ def render_history(history_path, out_path):
     """历史趋势页（2026-12-12 改版：与值班台共用同一套 token 与主题开关）。"""
     if not os.path.exists(history_path):
         return
-    dates, series, names = [], {}, {}
+    rows = []
     with open(history_path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
-            if not line:
-                continue
-            e = json.loads(line)
-            dates.append(e["date"])
-            for b in e["banks"]:
-                names[b["code"]] = b["name"]
-                series.setdefault(b["code"], {})
-                series[b["code"]][e["date"]] = {"total": b["total"], "pb": b["pb"]}
+            if line:
+                rows.append(json.loads(line))
+
+    # 只显示「当年」：跨年从 1 月 1 日重新累积（history.jsonl 本身照旧全量追加，
+    # 这里只是渲染时截断，改判断不影响历史数据）
+    year = rows[-1]["date"][:4] if rows else datetime.now().strftime("%Y")
+    rows = [e for e in rows if str(e.get("date", ""))[:4] == year]
+
+    dates, series, names = [], {}, {}
+    for e in rows:
+        dates.append(e["date"])
+        for b in e["banks"]:
+            names[b["code"]] = b["name"]
+            series.setdefault(b["code"], {})
+            series[b["code"]][e["date"]] = {"total": b["total"], "pb": b["pb"]}
 
     codes = list(series.keys())
     total_ds, pb_ds = [], []
@@ -596,25 +603,27 @@ def render_history(history_path, out_path):
 
     body = """
 <div class="hist-top">
-  <h1>招招五维<span>五维总分 / PB 历史趋势</span></h1>
+  <h1>招招五维<span>五维总分 / PB 年内趋势</span></h1>
   <div class="r">
-    <span>区间 <b>__SPAN__</b></span>
+    <span>__YEAR__ 年内 <b>__SPAN__</b></span>
     <span>交易日 <b>__N__</b></span>
     <a href="index.html">← 返回值班台</a>
   </div>
 </div>
 
 <div class="panel">
-  <div class="ph"><h2>五维总分</h2><span>满分 100 · 每维 0–20 相加</span></div>
+  <div class="ph"><h2>五维总分</h2><span>满分 100 · 每维 0–20 相加 · __YEAR__ 年内</span></div>
   <div class="pb"><div class="chartbox"><canvas id="t"></canvas></div></div>
 </div>
 
 <div class="panel">
-  <div class="ph"><h2>PB（市净率）</h2><span>破净程度直接决定收益型的买入区间</span></div>
+  <div class="ph"><h2>PB（市净率）</h2><span>破净程度直接决定收益型的买入区间 · __YEAR__ 年内</span></div>
   <div class="pb"><div class="chartbox"><canvas id="p"></canvas></div></div>
 </div>
 """
-    body = body.replace("__SPAN__", span).replace("__N__", str(len(dates)))
+    body = (body.replace("__SPAN__", span)
+                .replace("__N__", str(len(dates)))
+                .replace("__YEAR__", year))
 
     html = ("<!DOCTYPE html>\n<html lang=\"zh-CN\"><head>\n"
             "<meta charset=\"utf-8\">\n"
