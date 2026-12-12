@@ -605,7 +605,7 @@ def render_history(history_path, out_path):
 <div class="hist-top">
   <h1>招招五维<span>五维总分 / PB 年内趋势</span></h1>
   <div class="r">
-    <span>__YEAR__ 年内 <b>__SPAN__</b></span>
+    <span>__YEAR__ 年内 · <b>__SPAN__</b></span>
     <span>交易日 <b>__N__</b></span>
     <a href="index.html">← 返回值班台</a>
   </div>
