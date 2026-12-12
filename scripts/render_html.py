@@ -183,7 +183,7 @@ body{font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smooth
 .bars .b .t{height:52px;background:var(--line2);position:relative}
 .bars .b .t i{position:absolute;left:0;right:0;bottom:0;background:var(--bar)}
 
-.hcard{grid-column:span 4;display:grid;grid-template-columns:1fr 1.5fr .85fr;gap:20px;align-items:center}
+.hcard{grid-column:span 4;display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:18px;align-items:center}
 .hcard .wdl{display:grid;gap:6px}
 .hcard .wdl .r{display:grid;grid-template-columns:54px 1fr 24px;align-items:center;gap:8px}
 .hcard .wdl .n{font-size:12px;color:var(--t3);white-space:nowrap}
@@ -329,7 +329,7 @@ def _focus_card(r, prices):
            SIGNAL_CN.get(r["signal"]["signal"], ("未知", ""))[0]),
         tot, _num(r["price"]), zone_line, "",
         bars, _spark(prices, 420, 48),
-        _num(r["pe"]), _num(r["pb"]), _num(r["div_yield"], 3),
+        _num(r["pe"]), _num(r["pb"]), _num(r["div_yield"], 2),
     )
 
 
@@ -350,12 +350,12 @@ def _hcard(r, prices):
   <div class="wdl">%s</div>
   <div style="text-align:right">%s
     <div class="row2" style="justify-content:flex-end;gap:14px"><span style="color:var(--t3)">30 日股价</span></div>
-    <div class="row2" style="justify-content:flex-end;gap:14px"><span>PE <span class="num">%s</span></span><span>PB <span class="num">%s</span></span></div>
+    <div class="row2" style="justify-content:flex-end;gap:10px;flex-wrap:wrap"><span>PE <span class="num">%s</span></span><span>PB <span class="num">%s</span></span><span>股息 <span class="num">%s%%</span></span></div>
   </div>
 </div>""" % (
         r["name"], r["code"], sc["total"], _num(r["price"]),
         _chip(r["signal"]["signal"]),
-        dims, _spark(prices, 180, 38), _num(r["pe"]), _num(r["pb"]),
+        dims, _spark(prices, 180, 38), _num(r["pe"]), _num(r["pb"]), _num(r["div_yield"], 2),
     )
 
 
