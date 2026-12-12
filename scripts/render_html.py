@@ -68,7 +68,13 @@ def _spark(prices, w, h):
         x = (i / (n - 1)) * (w - 2) + 1
         y = h - 2 - ((v - mn) / rng) * (h - 4)
         pts.append("%.1f %.1f" % (x, y))
-    color = "var(--acc)" if prices[-1] >= prices[0] else "var(--green)"
+    diff = prices[-1] - prices[0]
+    if abs(diff) < 0.005:
+        color = "var(--t3)"          # 持平：中性灰（2026-12-12 用户定）
+    elif diff > 0:
+        color = "var(--acc)"         # 涨：红（A 股口径）
+    else:
+        color = "var(--green)"       # 跌：绿
     lx, ly = pts[-1].split()
     return (
         '<svg width="%d" height="%d" viewBox="0 0 %d %d" aria-hidden="true">'
@@ -478,10 +484,91 @@ def render(rows, fund, t0, out_path, my_holdings=None, xqm_inline=None):
 
 
 # ---------------------------------------------------------------- 历史页（未改版）
+# ---------------------------------------------------------------- 历史页
+HIST_CSS = """
+.hist-top{display:flex;align-items:baseline;justify-content:space-between;gap:20px;
+  padding-bottom:16px;border-bottom:1px solid var(--line)}
+.hist-top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.01em}
+.hist-top h1 span{color:var(--t3);font-weight:400;margin-left:8px;font-size:15px}
+.hist-top .r{display:flex;gap:18px;align-items:baseline;font-size:12px;color:var(--t3)}
+.hist-top .r b{font-family:var(--mono);color:var(--t2);font-weight:500}
+.hist-top a{color:var(--t2);text-decoration:none;border-bottom:1px solid var(--line)}
+.hist-top a:hover{color:var(--t1)}
+.chartbox{position:relative;height:340px;padding-top:6px}
+.chartbox canvas{width:100% !important;height:100% !important}
+.wrap{padding-bottom:120px}
+@media (max-width:980px){ .chartbox{height:260px} }
+"""
+
+# 6 条序列的中点色（在深底与浅底上都站得住；红只给招行，其余走低饱和）
+HIST_COLORS = ["#B3271E", "#3F6B54", "#B57324", "#4B6A8A", "#6B5B7B", "#8A7A5C"]
+
+
+def _hist_cfg(dates, datasets_total, datasets_pb):
+    def cfg(ds):
+        return {
+            "type": "line",
+            "data": {"labels": dates, "datasets": ds},
+            "options": {
+                "responsive": True,
+                "maintainAspectRatio": False,
+                "interaction": {"mode": "index", "intersect": False},
+                "plugins": {
+                    "legend": {"position": "bottom",
+                               "labels": {"boxWidth": 12, "boxHeight": 2,
+                                          "usePointStyle": True, "pointStyle": "line", "padding": 14}},
+                    "tooltip": {"mode": "index", "intersect": False},
+                },
+                "scales": {
+                    "x": {"ticks": {"maxTicksLimit": 8, "autoSkip": True, "maxRotation": 0},
+                          "grid": {"display": False}},
+                    "y": {"beginAtZero": False, "ticks": {"maxTicksLimit": 6}},
+                },
+            },
+        }
+    return cfg(datasets_total), cfg(datasets_pb)
+
+
+HIST_JS = r"""
+(function(){
+  var ct=null, cp=null;
+  function cssv(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function restyle(){
+    var t1=cssv('--t1'), t2=cssv('--t2'), t3=cssv('--t3'),
+        grid=cssv('--line2'), panel=cssv('--panel'), line=cssv('--line');
+    [ct,cp].forEach(function(c){
+      if(!c) return;
+      var o=c.options;
+      o.scales.x.ticks.color=t3;
+      o.scales.y.ticks.color=t3;
+      o.scales.x.grid.color=grid;
+      o.scales.y.grid.color=grid;
+      if(o.scales.x.border) o.scales.x.border.color=line;
+      if(o.scales.y.border) o.scales.y.border.color=line;
+      o.plugins.legend.labels.color=t2;
+      o.plugins.tooltip.backgroundColor=panel;
+      o.plugins.tooltip.titleColor=t1;
+      o.plugins.tooltip.bodyColor=t2;
+      o.plugins.tooltip.borderColor=line;
+      o.plugins.tooltip.borderWidth=1;
+      c.update('none');
+    });
+  }
+  ct=new Chart(document.getElementById('t'), __CFG_T__);
+  cp=new Chart(document.getElementById('p'), __CFG_P__);
+  restyle();
+  new MutationObserver(restyle).observe(document.documentElement,
+    {attributes:true, attributeFilter:['data-theme']});
+  try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change', restyle); }catch(e){}
+})();
+"""
+
+
 def render_history(history_path, out_path):
+    """历史趋势页（2026-12-12 改版：与值班台共用同一套 token 与主题开关）。"""
     if not os.path.exists(history_path):
         return
-    dates, series = [], {}
+    dates, series, names = [], {}, {}
     with open(history_path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -490,45 +577,57 @@ def render_history(history_path, out_path):
             e = json.loads(line)
             dates.append(e["date"])
             for b in e["banks"]:
+                names[b["code"]] = b["name"]
                 series.setdefault(b["code"], {})
-                series[b["code"]][e["date"]] = {
-                    "total": b["total"], "pb": b["pb"], "sig": b["signal"]}
+                series[b["code"]][e["date"]] = {"total": b["total"], "pb": b["pb"]}
+
     codes = list(series.keys())
-    names = {c: next((b["name"] for e in [json.loads(l) for l in open(history_path, encoding="utf-8") if l.strip()]
-                      for b in e["banks"] if b["code"] == c), c) for c in codes}
-    palette = ["#c23531", "#2f4554", "#61a0a8", "#d48265", "#91c7ae", "#749f83"]
-    total_ds = [{"label": names[c], "data": [series[c].get(d, {}).get("total") for d in dates],
-                 "borderColor": palette[i % len(palette)], "tension": .3, "pointRadius": 2}
-                for i, c in enumerate(codes)]
-    pb_ds = [{"label": names[c], "data": [series[c].get(d, {}).get("pb") for d in dates],
-              "borderColor": palette[i % len(palette)], "tension": .3, "pointRadius": 2}
-             for i, c in enumerate(codes)]
-    line_t_cfg_json = json.dumps({
-        "type": "line",
-        "data": {"labels": dates, "datasets": total_ds},
-        "options": {"plugins": {"legend": {"position": "bottom"}},
-                    "scales": {"y": {"beginAtZero": False}}}
-    }, ensure_ascii=False)
-    line_p_cfg_json = json.dumps({
-        "type": "line",
-        "data": {"labels": dates, "datasets": pb_ds},
-        "options": {"plugins": {"legend": {"position": "bottom"}},
-                    "scales": {"y": {"beginAtZero": False}}}
-    }, ensure_ascii=False)
-    html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>历史趋势</title>
-<script src="vendor/chart.umd.min.js"></script>
-<style>body{{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:#f5f6f8}}
-.wrap{{max-width:1000px;margin:0 auto;padding:24px}}
-.panel{{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:18px}}
-a{{color:#3a4a5e}}</style></head><body><div class="wrap">
-<p><a href="index.html">← 返回值班台</a></p>
-<div class="panel"><h3>五维总分历史趋势</h3><canvas id="t" height="320"></canvas></div>
-<div class="panel"><h3>PB（市净率）历史趋势</h3><canvas id="p" height="320"></canvas></div>
+    total_ds, pb_ds = [], []
+    for i, c in enumerate(codes):
+        col = HIST_COLORS[i % len(HIST_COLORS)]
+        common = {"label": names.get(c, c), "borderColor": col, "backgroundColor": col,
+                  "tension": .25, "borderWidth": 1.6,
+                  "pointRadius": 0, "pointHoverRadius": 3, "pointHoverBackgroundColor": col}
+        total_ds.append(dict(common, data=[series[c].get(d, {}).get("total") for d in dates]))
+        pb_ds.append(dict(common, data=[series[c].get(d, {}).get("pb") for d in dates]))
+
+    cfg_t, cfg_p = _hist_cfg(dates, total_ds, pb_ds)
+    span = "%s → %s" % (dates[0], dates[-1]) if dates else "—"
+
+    body = """
+<div class="hist-top">
+  <h1>招招五维<span>五维总分 / PB 历史趋势</span></h1>
+  <div class="r">
+    <span>区间 <b>__SPAN__</b></span>
+    <span>交易日 <b>__N__</b></span>
+    <a href="index.html">← 返回值班台</a>
+  </div>
 </div>
-<script>
-new Chart(document.getElementById('t'), {line_t_cfg_json});
-new Chart(document.getElementById('p'), {line_p_cfg_json});
-</script></body></html>"""
+
+<div class="panel">
+  <div class="ph"><h2>五维总分</h2><span>满分 100 · 每维 0–20 相加</span></div>
+  <div class="pb"><div class="chartbox"><canvas id="t"></canvas></div></div>
+</div>
+
+<div class="panel">
+  <div class="ph"><h2>PB（市净率）</h2><span>破净程度直接决定收益型的买入区间</span></div>
+  <div class="pb"><div class="chartbox"><canvas id="p"></canvas></div></div>
+</div>
+"""
+    body = body.replace("__SPAN__", span).replace("__N__", str(len(dates)))
+
+    html = ("<!DOCTYPE html>\n<html lang=\"zh-CN\"><head>\n"
+            "<meta charset=\"utf-8\">\n"
+            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
+            "<title>招招五维 · 历史趋势</title>\n"
+            "<script src=\"vendor/chart.umd.min.js\"></script>\n"
+            + THEME_HEAD_JS
+            + "\n<style>\n" + BASE_CSS + HIST_CSS + "</style>\n</head>\n<body>\n"
+            "<div class=\"wrap\">\n" + body + THEME_SW_HTML + "</div>\n"
+            "<script>" + HIST_JS.replace("__CFG_T__", json.dumps(cfg_t, ensure_ascii=False))
+                                  .replace("__CFG_P__", json.dumps(cfg_p, ensure_ascii=False))
+            + "</script>\n"
+            "<script>" + THEME_SW_JS + "</script>\n</body></html>\n")
+
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
