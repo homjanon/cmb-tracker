@@ -1,28 +1,28 @@
 {
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-14",
   "items": [
     {
       "code": "600036",
       "name": "招商银行",
       "ytd_high_profit_pct": 20.35,
-      "current_profit_pct": 16.27,
-      "profit_drawdown_pct": 4.08,
+      "current_profit_pct": 17.2,
+      "profit_drawdown_pct": 3.15,
       "reminder": ""
     },
     {
       "code": "03968",
       "name": "招商银行H",
       "ytd_high_profit_pct": 52.28,
-      "current_profit_pct": 44.74,
-      "profit_drawdown_pct": 7.54,
+      "current_profit_pct": 43.63,
+      "profit_drawdown_pct": 8.65,
       "reminder": ""
     },
     {
       "code": "600900",
       "name": "长江电力",
       "ytd_high_profit_pct": 17.31,
-      "current_profit_pct": 12.47,
-      "profit_drawdown_pct": 4.85,
+      "current_profit_pct": 12.32,
+      "profit_drawdown_pct": 4.99,
       "reminder": ""
     },
     {
