@@ -192,6 +192,15 @@ details.cal .c p{margin:0 0 10px}
  .myh td.cell-main::before,.myh td.myh-cell-rem::before{content:none}
 }
 
+ .xqc-daily{padding:12px 18px 13px;border-bottom:1px solid var(--line2,#eef0f3);
+   font-size:13px;line-height:1.8;color:var(--t2,#3a4a5e)}
+ .xqc-daily:empty{display:none}
+ .xqc-daily-hd{display:flex;align-items:baseline;justify-content:space-between;
+   font-size:12px;color:var(--t3,#8a94a6);margin-bottom:4px;letter-spacing:.03em}
+ .xqc-daily-at{font-family:var(--mono,monospace);font-size:11px}
+ .xqc-dl{padding:1px 0}
+ .xqc-dl b{color:var(--t1,#333);font-weight:600;margin-right:8px}
+ .xqc-daily-empty{color:var(--t3,#aaa);font-size:12px}
  .xqc{display:grid;grid-template-columns:1fr 1fr;gap:0}
  .xqc>div{padding:0 18px;border-right:1px solid var(--line2,#eef0f3);min-width:0}
  .xqc>div:last-child{border-right:0}
@@ -260,7 +269,7 @@ details.cal .c p{margin:0 0 10px}
 <div class="top">
   <h1>招招五维<span>五大行值班台</span></h1>
   <div class="r">
-    <span>2026-12-17 16:30</span>
+    <span>2026-12-17 20:20</span>
     <span>标的 <b>6</b></span>
     <span>买入 <b>1</b></span>
     <span>最高 <b>78.1</b></span>
@@ -338,8 +347,9 @@ details.cal .c p{margin:0 0 10px}
 </div>
 
 <div class="panel">
-  <div class="ph"><h2>雪球大V 追踪</h2><span>每日观点汇总 · 上游 xueqiu-tracker</span></div>
+  <div class="ph"><h2>雪球大V 追踪</h2><span>上游 xueqiu-tracker · 浏览器端实时拉取</span></div>
   
+<div class="xqc-daily" id="xqc-daily"><span class="xqc-daily-empty">当日观点汇总加载中…</span></div>
 <div class="xqc" id="xqc-root"><div class="xqc-empty">雪球数据加载中…</div></div>
 
 </div>
@@ -377,7 +387,7 @@ details.cal .c p{margin:0 0 10px}
     <button type="button" data-mode="dark">深色</button>
   </div>
 </div>
-<script>window.__MY_HOLDINGS__=[{"code": "600036", "name": "招商银行", "ytd_high_profit_pct": 20.35, "current_profit_pct": 15.54, "profit_drawdown_pct": 4.81, "reminder": ""}, {"code": "03968", "name": "招商银行H", "ytd_high_profit_pct": 52.28, "current_profit_pct": 40.28, "profit_drawdown_pct": 12.0, "reminder": "已回落≥10点，可考虑减仓锁利"}, {"code": "600900", "name": "长江电力", "ytd_high_profit_pct": 17.31, "current_profit_pct": 11.47, "profit_drawdown_pct": 5.84, "reminder": ""}, {"code": "QQQM", "name": "Invesco纳指100ETF", "ytd_high_profit_pct": 11.05, "current_profit_pct": -6.37, "profit_drawdown_pct": 17.42, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "050025", "name": "博时标普500A", "ytd_high_profit_pct": 4.4, "current_profit_pct": -7.96, "profit_drawdown_pct": 12.36, "reminder": "已回落≥10点，当前亏损中，暂不减仓锁利"}, {"code": "017091", "name": "景顺长城纳指科技", "ytd_high_profit_pct": 3.16, "current_profit_pct": -21.01, "profit_drawdown_pct": 24.18, "reminder": "已回落≥20点，当前亏损中，可考虑加大买入"}, {"code": "020602", "name": "易方达红利低波A", "ytd_high_profit_pct": 5.79, "current_profit_pct": 1.99, "profit_drawdown_pct": 3.79, "reminder": ""}, {"code": "080006", "name": "长盛环球行业A", "ytd_high_profit_pct": 13.51, "current_profit_pct": -5.01, "profit_drawdown_pct": 18.52, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "003376", "name": "广发中债7-10年A", "ytd_high_profit_pct": 2.11, "current_profit_pct": 1.84, "profit_drawdown_pct": 0.27, "reminder": ""}];</script>
+<script>window.__MY_HOLDINGS__=[{"code": "600036", "name": "招商银行", "ytd_high_profit_pct": 20.35, "current_profit_pct": 15.54, "profit_drawdown_pct": 4.81, "reminder": ""}, {"code": "03968", "name": "招商银行H", "ytd_high_profit_pct": 52.28, "current_profit_pct": 40.28, "profit_drawdown_pct": 12.0, "reminder": "已回落≥10点，可考虑减仓锁利"}, {"code": "600900", "name": "长江电力", "ytd_high_profit_pct": 17.31, "current_profit_pct": 11.47, "profit_drawdown_pct": 5.84, "reminder": ""}, {"code": "QQQM", "name": "Invesco纳指100ETF", "ytd_high_profit_pct": 11.05, "current_profit_pct": -6.37, "profit_drawdown_pct": 17.42, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "050025", "name": "博时标普500A", "ytd_high_profit_pct": 4.4, "current_profit_pct": -6.93, "profit_drawdown_pct": 11.33, "reminder": "已回落≥10点，当前亏损中，暂不减仓锁利"}, {"code": "017091", "name": "景顺长城纳指科技", "ytd_high_profit_pct": 3.16, "current_profit_pct": -19.08, "profit_drawdown_pct": 22.25, "reminder": "已回落≥20点，当前亏损中，可考虑加大买入"}, {"code": "020602", "name": "易方达红利低波A", "ytd_high_profit_pct": 5.79, "current_profit_pct": 1.53, "profit_drawdown_pct": 4.26, "reminder": ""}, {"code": "080006", "name": "长盛环球行业A", "ytd_high_profit_pct": 13.51, "current_profit_pct": -3.2, "profit_drawdown_pct": 16.71, "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"}, {"code": "003376", "name": "广发中债7-10年A", "ytd_high_profit_pct": 2.11, "current_profit_pct": 1.98, "profit_drawdown_pct": 0.13, "reminder": ""}];</script>
 
 <script>
 (function(){
@@ -429,6 +439,9 @@ details.cal .c p{margin:0 0 10px}
   var PROF_PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent("https://raw.githubusercontent.com/"+BASE+"vip_profiles.json");
   var PROF_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/vip_profiles.json";
   var PROF_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/vip_profiles.json";
+  var LATEST_PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent("https://raw.githubusercontent.com/"+BASE+"latest.json");
+  var LATEST_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/latest.json";
+  var LATEST_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/latest.json";
   var STALE_DAYS=60;
   var DIMS=["投资理念","选股与分析方法","交易与仓位习惯","关注领域与常谈标的","风险态度与心理特质"];
 
@@ -508,6 +521,26 @@ details.cal .c p{margin:0 0 10px}
       accRows(u.account)+body+'</div>';
   }
 
+  // 当日观点汇总（上游 latest.json 的 daily_summary；每人一行「名字：内容」）
+  function renderDaily(d){
+    var el=document.getElementById("xqc-daily");
+    if(!el) return;
+    var s=(d&&d.daily_summary)?String(d.daily_summary).trim():"";
+    if(!s){
+      el.innerHTML='<div class="xqc-daily-hd">当日观点汇总</div>'+
+        '<div class="xqc-daily-empty">（今日暂无大V观点汇总）</div>';
+      return;
+    }
+    var lines=s.split(/\r?\n+/).map(function(t){
+      t=t.trim(); if(!t) return "";
+      var m=t.match(/^([^：:]{1,24})[：:]\s*(.*)$/);
+      if(m) return '<div class="xqc-dl"><b>'+esc(m[1])+'</b>'+esc(m[2])+'</div>';
+      return '<div class="xqc-dl">'+esc(t)+'</div>';
+    }).join("");
+    var at=(d&&d.fetched_at)?'<span class="xqc-daily-at">'+esc(d.fetched_at)+'</span>':"";
+    el.innerHTML='<div class="xqc-daily-hd"><span>当日观点汇总</span>'+at+'</div>'+lines;
+  }
+
   function render(ment,pf){
     var root=document.getElementById("xqc-root");
     if(!root) return;
@@ -549,12 +582,15 @@ details.cal .c p{margin:0 0 10px}
   if(window.__XQC_INLINE__){
     var I=window.__XQC_INLINE__;
     render(I.m||I, I.p||null);
+    renderDaily(I.s||null);
     return;
   }
   Promise.all([
     first([[MENT_API,true],[MENT_CDN,false]]).catch(function(){return {users:{}};}),
-    first([[PROF_PROXY,false],[PROF_API,true],[PROF_CDN,false]]).catch(function(){return {users:{}};})
+    first([[PROF_PROXY,false],[PROF_API,true],[PROF_CDN,false]]).catch(function(){return {users:{}};}),
+    first([[LATEST_PROXY,false],[LATEST_API,true],[LATEST_CDN,false]]).catch(function(){return null;})
   ]).then(function(r){
+    renderDaily(r[2]);
     if((!r[0]||!r[0].users||!Object.keys(r[0].users).length) &&
        (!r[1]||!r[1].users||!Object.keys(r[1].users).length)){
       document.getElementById("xqc-root").innerHTML='<div class="xqc-empty">（雪球数据暂不可得）</div>';
@@ -562,6 +598,7 @@ details.cal .c p{margin:0 0 10px}
     }
     render(r[0],r[1]);
   }).catch(function(){
+    renderDaily(null);
     var root=document.getElementById("xqc-root");
     if(root) root.innerHTML='<div class="xqc-empty">（雪球数据暂不可得）</div>';
   });
