@@ -13,6 +13,15 @@
 """
 
 XQ_COMBO_CSS = """
+ .xqc-daily{padding:12px 18px 13px;border-bottom:1px solid var(--line2,#eef0f3);
+   font-size:13px;line-height:1.8;color:var(--t2,#3a4a5e)}
+ .xqc-daily:empty{display:none}
+ .xqc-daily-hd{display:flex;align-items:baseline;justify-content:space-between;
+   font-size:12px;color:var(--t3,#8a94a6);margin-bottom:4px;letter-spacing:.03em}
+ .xqc-daily-at{font-family:var(--mono,monospace);font-size:11px}
+ .xqc-dl{padding:1px 0}
+ .xqc-dl b{color:var(--t1,#333);font-weight:600;margin-right:8px}
+ .xqc-daily-empty{color:var(--t3,#aaa);font-size:12px}
  .xqc{display:grid;grid-template-columns:1fr 1fr;gap:0}
  .xqc>div{padding:0 18px;border-right:1px solid var(--line2,#eef0f3);min-width:0}
  .xqc>div:last-child{border-right:0}
@@ -76,6 +85,7 @@ XQ_COMBO_CSS = """
 """
 
 XQ_COMBO_HTML = """
+<div class="xqc-daily" id="xqc-daily"><span class="xqc-daily-empty">当日观点汇总加载中…</span></div>
 <div class="xqc" id="xqc-root"><div class="xqc-empty">雪球数据加载中…</div></div>
 """
 
@@ -88,6 +98,9 @@ XQ_COMBO_JS = r"""
   var PROF_PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent("https://raw.githubusercontent.com/"+BASE+"vip_profiles.json");
   var PROF_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/vip_profiles.json";
   var PROF_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/vip_profiles.json";
+  var LATEST_PROXY="https://proxy.hellohopo.dpdns.org/?url="+encodeURIComponent("https://raw.githubusercontent.com/"+BASE+"latest.json");
+  var LATEST_API="https://api.github.com/repos/homjanon/xueqiu-tracker/contents/data/latest.json";
+  var LATEST_CDN="https://cdn.jsdelivr.net/gh/homjanon/xueqiu-tracker@main/data/latest.json";
   var STALE_DAYS=60;
   var DIMS=["投资理念","选股与分析方法","交易与仓位习惯","关注领域与常谈标的","风险态度与心理特质"];
 
@@ -167,6 +180,26 @@ XQ_COMBO_JS = r"""
       accRows(u.account)+body+'</div>';
   }
 
+  // 当日观点汇总（上游 latest.json 的 daily_summary；每人一行「名字：内容」）
+  function renderDaily(d){
+    var el=document.getElementById("xqc-daily");
+    if(!el) return;
+    var s=(d&&d.daily_summary)?String(d.daily_summary).trim():"";
+    if(!s){
+      el.innerHTML='<div class="xqc-daily-hd">当日观点汇总</div>'+
+        '<div class="xqc-daily-empty">（今日暂无大V观点汇总）</div>';
+      return;
+    }
+    var lines=s.split(/\r?\n+/).map(function(t){
+      t=t.trim(); if(!t) return "";
+      var m=t.match(/^([^：:]{1,24})[：:]\s*(.*)$/);
+      if(m) return '<div class="xqc-dl"><b>'+esc(m[1])+'</b>'+esc(m[2])+'</div>';
+      return '<div class="xqc-dl">'+esc(t)+'</div>';
+    }).join("");
+    var at=(d&&d.fetched_at)?'<span class="xqc-daily-at">'+esc(d.fetched_at)+'</span>':"";
+    el.innerHTML='<div class="xqc-daily-hd"><span>当日观点汇总</span>'+at+'</div>'+lines;
+  }
+
   function render(ment,pf){
     var root=document.getElementById("xqc-root");
     if(!root) return;
@@ -208,12 +241,15 @@ XQ_COMBO_JS = r"""
   if(window.__XQC_INLINE__){
     var I=window.__XQC_INLINE__;
     render(I.m||I, I.p||null);
+    renderDaily(I.s||null);
     return;
   }
   Promise.all([
     first([[MENT_API,true],[MENT_CDN,false]]).catch(function(){return {users:{}};}),
-    first([[PROF_PROXY,false],[PROF_API,true],[PROF_CDN,false]]).catch(function(){return {users:{}};})
+    first([[PROF_PROXY,false],[PROF_API,true],[PROF_CDN,false]]).catch(function(){return {users:{}};}),
+    first([[LATEST_PROXY,false],[LATEST_API,true],[LATEST_CDN,false]]).catch(function(){return null;})
   ]).then(function(r){
+    renderDaily(r[2]);
     if((!r[0]||!r[0].users||!Object.keys(r[0].users).length) &&
        (!r[1]||!r[1].users||!Object.keys(r[1].users).length)){
       document.getElementById("xqc-root").innerHTML='<div class="xqc-empty">（雪球数据暂不可得）</div>';
@@ -221,6 +257,7 @@ XQ_COMBO_JS = r"""
     }
     render(r[0],r[1]);
   }).catch(function(){
+    renderDaily(null);
     var root=document.getElementById("xqc-root");
     if(root) root.innerHTML='<div class="xqc-empty">（雪球数据暂不可得）</div>';
   });

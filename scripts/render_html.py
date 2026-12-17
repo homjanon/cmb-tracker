@@ -423,7 +423,7 @@ def render(rows, fund, t0, out_path, my_holdings=None, xqm_inline=None):
 </div>
 
 <div class="panel">
-  <div class="ph"><h2>雪球大V 追踪</h2><span>每日观点汇总 · 上游 xueqiu-tracker</span></div>
+  <div class="ph"><h2>雪球大V 追踪</h2><span>上游 xueqiu-tracker · 浏览器端实时拉取</span></div>
   __XQ__
 </div>
 
