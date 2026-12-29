@@ -2,8 +2,8 @@
   "year": 2026,
   "items": {
     "600036": {
-      "ytd_high": 44.22,
-      "ytd_high_date": "2026-12-28",
+      "ytd_high": 44.75,
+      "ytd_high_date": "2026-12-29",
       "level": 0
     },
     "03968": {
@@ -77,6 +77,6 @@
       "level": 0
     }
   },
-  "updated_at": "2026-12-28",
+  "updated_at": "2026-12-29",
   "anchor_ver": 2
 }
