@@ -1,76 +1,76 @@
 {
-  "updated_at": "2026-12-29",
+  "updated_at": "2026-12-30",
   "items": [
     {
       "code": "600036",
       "name": "招商银行",
-      "ytd_high_profit_pct": 22.4,
-      "current_profit_pct": 22.4,
+      "ytd_high_profit_pct": 23.88,
+      "current_profit_pct": 23.88,
       "profit_drawdown_pct": 0.0,
       "reminder": ""
     },
     {
       "code": "03968",
       "name": "招商银行H",
-      "ytd_high_profit_pct": 52.28,
-      "current_profit_pct": 51.86,
-      "profit_drawdown_pct": 0.42,
+      "ytd_high_profit_pct": 53.68,
+      "current_profit_pct": 53.68,
+      "profit_drawdown_pct": 0.0,
       "reminder": ""
     },
     {
       "code": "600900",
       "name": "长江电力",
       "ytd_high_profit_pct": 17.31,
-      "current_profit_pct": 13.86,
-      "profit_drawdown_pct": 3.45,
+      "current_profit_pct": 15.22,
+      "profit_drawdown_pct": 2.09,
       "reminder": ""
     },
     {
       "code": "563020",
       "name": "红利低波ETF易方达",
       "ytd_high_profit_pct": 9.45,
-      "current_profit_pct": 8.04,
-      "profit_drawdown_pct": 1.41,
+      "current_profit_pct": 9.19,
+      "profit_drawdown_pct": 0.27,
       "reminder": ""
     },
     {
       "code": "QQQM",
       "name": "Invesco纳指100ETF",
       "ytd_high_profit_pct": 11.05,
-      "current_profit_pct": -0.51,
-      "profit_drawdown_pct": 11.55,
+      "current_profit_pct": -1.1,
+      "profit_drawdown_pct": 12.14,
       "reminder": "已回落≥10点，当前亏损中，暂不减仓锁利"
     },
     {
       "code": "003376",
       "name": "广发中债7-10年A",
-      "ytd_high_profit_pct": 2.11,
-      "current_profit_pct": 1.96,
-      "profit_drawdown_pct": 0.15,
+      "ytd_high_profit_pct": 2.14,
+      "current_profit_pct": 2.14,
+      "profit_drawdown_pct": 0.0,
       "reminder": ""
     },
     {
       "code": "017091",
       "name": "景顺长城纳指科技",
       "ytd_high_profit_pct": 3.16,
-      "current_profit_pct": -13.33,
-      "profit_drawdown_pct": 16.49,
+      "current_profit_pct": -13.53,
+      "profit_drawdown_pct": 16.7,
       "reminder": "已回落≥15点，当前亏损中，可考虑分批接回"
     },
     {
       "code": "050025",
       "name": "博时标普500A",
       "ytd_high_profit_pct": 4.4,
-      "current_profit_pct": -1.2,
-      "profit_drawdown_pct": 5.6,
+      "current_profit_pct": -1.33,
+      "profit_drawdown_pct": 5.72,
       "reminder": ""
     },
     {
       "code": "080006",
       "name": "长盛环球行业A",
       "ytd_high_profit_pct": 13.51,
-      "current_profit_pct": 2.8,
-      "profit_drawdown_pct": 10.71,
+      "current_profit_pct": 2.53,
+      "profit_drawdown_pct": 10.98,
       "reminder": "已回落≥10点，可考虑减仓锁利"
     }
   ]
