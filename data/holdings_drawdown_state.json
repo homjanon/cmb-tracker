@@ -7,8 +7,8 @@
       "level": 0
     },
     "03968": {
-      "ytd_high": 55.05,
-      "ytd_high_date": "2026-12-30",
+      "ytd_high": 55.55,
+      "ytd_high_date": "2026-12-31",
       "level": 0
     },
     "QQQM": {
@@ -77,6 +77,6 @@
       "level": 0
     }
   },
-  "updated_at": "2026-12-30",
+  "updated_at": "2026-12-31",
   "anchor_ver": 2
 }
